@@ -12,6 +12,10 @@ DESIRED_FPS = 60
 INTERACT_KEY = pg.K_e
 REACH = 148
 
+MENU_ITEMS = ["Start", "Fullscreen", "Quit"]
+TEXT_COLOUR = (110, 110, 110)
+SELECTED_COLOUR = (230, 230, 230)
+
 def create_surface(size, flags = pg.SRCALPHA):
     """Create a blank surface.
 
@@ -84,19 +88,59 @@ class GameMenu(GameLoop):
         clock = pg.time.Clock()
         background = create_surface(self.game.screen_rect.size)
         background.blit(IMAGE_SPRITES[(False, False, "backdrop")], (0, 0))
+        title_font = pg.font.Font(None, 120)
+        item_font = pg.font.Font(None, 64)
+        self.selected = 0
 
         while self.state == GameState.main_menu:
             self.handle_events()
-            #repaint background
             self.screen.blit(background, (0, 0))
-            # Instruct all sprites to update
+            self._draw(title_font, item_font)
             self.game.display.present()
             pg.display.set_caption(f"FPS {round(clock.get_fps())}")
             clock.tick(DESIRED_FPS)
 
+    def _draw(self, title_font, item_font):
+        centre_x = self.screen.get_width() // 2
+
+        title = title_font.render("SCP: MOLE RAT", True, SELECTED_COLOUR)
+        self.screen.blit(title, title.get_rect(center=(centre_x, 250)))
+
+        for i, label in enumerate(MENU_ITEMS):
+            selected = i == self.selected
+            colour = SELECTED_COLOUR if selected else TEXT_COLOUR
+            text = item_font.render(label, True, colour)
+            rect = text.get_rect(center=(centre_x, 450 + i * 80))
+            self.screen.blit(text, rect)
+            if selected:
+                marker = pg.Rect(0, 0, 12, 12)
+                marker.midright = (rect.left - 20, rect.centery)
+                pg.draw.rect(self.screen, colour, marker)
+
     def handle_event(self, event):
-        if event.type == pg.KEYDOWN and event.key == pg.K_RETURN:
+        """Move the selection or activate the highlighted item.
+
+        Args:
+            event: The pygame event to handle.
+        """
+        if event.type != pg.KEYDOWN:
+            return
+        if event.key in (pg.K_UP, pg.K_w):
+            self.selected = (self.selected - 1) % len(MENU_ITEMS)
+        elif event.key in (pg.K_DOWN, pg.K_s):
+            self.selected = (self.selected + 1) % len(MENU_ITEMS)
+        elif event.key in (pg.K_RETURN, pg.K_SPACE):
+            self._activate(MENU_ITEMS[self.selected])
+
+    def _activate(self, item):
+        print(repr(item))
+        """Do what the chosen menu item says."""
+        if item == "Start":
             self.set_state(GameState.game_playing)
+        elif item == "Fullscreen":
+            self.game.display.toggle_fullscreen()
+        elif item == "Quit":
+            self.set_state(GameState.quitting)
 
 @dataclass
 class GamePlaying(GameLoop):
