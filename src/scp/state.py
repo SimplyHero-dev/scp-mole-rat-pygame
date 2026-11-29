@@ -6,6 +6,7 @@ class GameState(enum.Enum):
     initialized = "initialized"
     map_editing = "map_editing"
     game_playing = "game_playing"
+    paused = "game_pause"
     main_menu = "main_menu"
     game_ending = "game_ended"
     quitting = "quitting"

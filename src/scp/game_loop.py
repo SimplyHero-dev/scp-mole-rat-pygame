@@ -13,6 +13,7 @@ INTERACT_KEY = pg.K_e
 REACH = 148
 
 MENU_ITEMS = ["Start", "Fullscreen", "Quit"]
+PAUSE_ITEMS = ["Resume", "Fullscreen", "Return to menu", "Quit game"]
 TEXT_COLOUR = (110, 110, 110)
 SELECTED_COLOUR = (230, 230, 230)
 
@@ -50,12 +51,15 @@ class GameLoop:
             
             elif event.type == pg.KEYDOWN:
                 if event.key == pg.K_ESCAPE:
-                    self.set_state(GameState.quitting)
-                    
+                    self.on_escape()
                 elif event.key == pg.K_f:
                     self.game.display.toggle_fullscreen()
                 
             self.handle_event(event)
+
+    def on_escape(self):
+        """React to the Escape key. Quits by default; screens override this."""
+        self.set_state(GameState.quitting)
             
     def loop(self):
         while self.state != GameState.quitting:
@@ -133,7 +137,6 @@ class GameMenu(GameLoop):
             self._activate(MENU_ITEMS[self.selected])
 
     def _activate(self, item):
-        print(repr(item))
         """Do what the chosen menu item says."""
         if item == "Start":
             self.set_state(GameState.game_playing)
@@ -141,6 +144,57 @@ class GameMenu(GameLoop):
             self.game.display.toggle_fullscreen()
         elif item == "Quit":
             self.set_state(GameState.quitting)
+
+class GamePause(GameLoop):
+    """The pause menu, drawn over a dimmed copy of the last game frame."""
+
+    def loop(self):
+        """Run the pause menu until the state is no longer 'GameState.paused'."""
+        clock = pg.time.Clock()
+        frozen = self.screen.copy()  # the last game frame, still on the screen
+        dim = create_surface(frozen.get_size())
+        dim.fill((0, 0, 0, 170))
+        title_font = pg.font.Font(None, 100)
+        item_font = pg.font.Font(None, 56)
+        self.selected = 0
+
+        while self.state == GameState.paused:
+            self.handle_events()
+            self.screen.blit(frozen, (0, 0))
+            self.screen.blit(dim, (0, 0))
+            self._draw(title_font, item_font)
+            self.game.display.present()
+            clock.tick(DESIRED_FPS)
+
+    def _draw(self, title_font, item_font):
+        centre_x = self.screen.get_width() // 2
+        title = title_font.render("PAUSED", True, SELECTED_COLOUR)
+        self.screen.blit(title, title.get_rect(center=(centre_x, 300)))
+        for i, label in enumerate(PAUSE_ITEMS):
+            colour = SELECTED_COLOUR if i == self.selected else TEXT_COLOUR
+            text = item_font.render(label, True, colour)
+            self.screen.blit(text, text.get_rect(center=(centre_x, 450 + i * 70)))
+
+    def on_escape(self):
+        self.set_state(GameState.game_playing)
+
+    def handle_event(self, event):
+        if event.type != pg.KEYDOWN:
+            return
+        if event.key in (pg.K_UP, pg.K_w):
+            self.selected = (self.selected - 1) % len(PAUSE_ITEMS)
+        elif event.key in (pg.K_DOWN, pg.K_s):
+            self.selected = (self.selected + 1) % len(PAUSE_ITEMS)
+        elif event.key in (pg.K_RETURN, pg.K_SPACE):
+            item = PAUSE_ITEMS[self.selected]
+            if item == "Resume":
+                self.set_state(GameState.game_playing)
+            elif item == "Fullscreen":
+                self.game.display.toggle_fullscreen()
+            elif item == "Return to menu":
+                self.set_state(GameState.main_menu)
+            elif item == "Quit game":
+                self.set_state(GameState.quitting)
 
 @dataclass
 class GamePlaying(GameLoop):
@@ -195,6 +249,9 @@ class GamePlaying(GameLoop):
             self.game.display.present()
             pg.display.set_caption(f"FPS {round(clock.get_fps())}")
             clock.tick(DESIRED_FPS)  
+
+    def on_escape(self):
+        self.set_state(GameState.paused)
 
     def handle_event(self, event):
         if event.type == pg.KEYDOWN:

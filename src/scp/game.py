@@ -1,6 +1,6 @@
 import pygame as pg
 from dataclasses import dataclass, field
-from scp.game_loop import GameLoop, GameMenu, GamePlaying
+from scp.game_loop import GameLoop, GameMenu, GamePause, GamePlaying
 from scp.display import Display
 from scp.state import GameState, StateError
 from scp.grid import TILE_WIDTH, TILE_HEIGHT, TILES_X, TILES_Y
@@ -39,6 +39,7 @@ class ScpGame:
     state: GameState
     game_menu: GameLoop = field(init=False, default = None)
     game_playing: GameLoop = field(init=False, default = None)
+    game_pause: GameLoop = field(init=False, default = None)
 
     @classmethod
     def create(cls, fullscreen = False):
@@ -157,6 +158,8 @@ class ScpGame:
             darkness = Darkness(self.screen_rect.size, create_lights()),
             interactables=interactables,
         )
+
+        self.game_pause = GamePause(game=self)
         
     def start_game(self):
         self.assert_state_is(GameState.initialized)
@@ -169,6 +172,8 @@ class ScpGame:
                 self.game_menu.loop()
             elif self.state == GameState.game_playing:
                 self.game_playing.loop()
+            elif self.state == GameState.paused:
+                self.game_pause.loop()
         self.quit()
             
     def quit(self):
