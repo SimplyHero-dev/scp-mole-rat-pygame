@@ -1,12 +1,14 @@
-import pygame as pg
 import math
+
+import pygame as pg
+
 from scp.sprites import Layer, Sprite
 
 CLOSED_COLOUR = (86, 91, 102)
 OPEN_COLOUR = (86, 91, 102)
 
-class Door(Sprite):
 
+class Door(Sprite):
     _layer = Layer.items
 
     def __init__(self, area, solid_rects, open_image, **kwargs):
@@ -50,25 +52,29 @@ class Door(Sprite):
             self.image = self.open_image
         self.is_open = not self.is_open
         return True
-    
+
     def interact(self, player):
         self.toggle(player.hitbox)
-        return None
-    
-    
+
+
 LOCKED_COLOUR = (90, 30, 30)
 
+
 class LockedDoor(Door):
-    def __init__(self, required_cards, unlocked_image, locked_message="It's locked.", **kwargs):
-        
+    def __init__(
+        self, required_cards, unlocked_image, locked_message="It's locked.", **kwargs
+    ):
+
         super().__init__(**kwargs)
         self.required_cards = frozenset(required_cards)
         self.unlocked_image = unlocked_image
         self.locked_message = locked_message
         self.locked = True
-        
+
     @classmethod
-    def create(cls, area, groups, solid_rects, required_cards, locked_message="It's locked."):
+    def create(
+        cls, area, groups, solid_rects, required_cards, locked_message="It's locked."
+    ):
         locked = pg.Surface(area.size)
         locked.fill(LOCKED_COLOUR)
         unlocked = pg.Surface(area.size)
@@ -86,24 +92,21 @@ class LockedDoor(Door):
             unlocked_image=unlocked,
             locked_message=locked_message,
         )
-        
+
     def unlock(self):
-        self.locked= False
+        self.locked = False
         self.closed_image = self.unlocked_image
         if not self.is_open:
             self.image = self.closed_image
-            
+
     def interact(self, player):
         if not self.locked:
             return super().interact(player)
-        
+
         missing = player.missing_cards(self.required_cards)
         if missing:
             have = len(self.required_cards) - len(missing)
-            return (
-                f"{self.locked_message} "
-                f"({have}/{len(self.required_cards)} keycards)"
-            )
+            return f"{self.locked_message} ({have}/{len(self.required_cards)} keycards)"
         self.unlock()
         self.toggle(player.hitbox)
         return "Access granted."

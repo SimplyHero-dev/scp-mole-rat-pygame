@@ -1,11 +1,17 @@
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
 import pygame as pg
-from dataclasses import dataclass, field
-from scp.level import ROOMS
-from scp.state import GameState
+
 from scp.asset_loader import IMAGE_SPRITES
-from scp.player import Player
 from scp.camera import Camera
+from scp.level import ROOMS
 from scp.lighting import Darkness
+from scp.player import Player
+from scp.state import GameState
+
+if TYPE_CHECKING:
+    from scp.game import ScpGame
 
 DESIRED_FPS = 60
 
@@ -18,7 +24,8 @@ PAUSE_ITEMS = ["Resume", "Fullscreen", "Return to menu", "Quit game"]
 TEXT_COLOUR = (110, 110, 110)
 SELECTED_COLOUR = (230, 230, 230)
 
-def create_surface(size, flags = pg.SRCALPHA):
+
+def create_surface(size, flags=pg.SRCALPHA):
     """Create a blank surface.
 
     Args:
@@ -29,61 +36,64 @@ def create_surface(size, flags = pg.SRCALPHA):
     Returns:
         A new, fully transparent 'pg.Surface'.
     """
-    return pg.Surface(size, flags = flags)
+    return pg.Surface(size, flags=flags)
+
 
 @dataclass
 class GameLoop:
     """Base class for a screen's event handling and main loop.
-    
+
     Attributes:
         game: Game object that provides the screen, the display wrapper, and the shared game state.
     """
+
     game: "ScpGame"
-    
+
     def handle_events(self):
         """Process all pending pygame events.
-        
+
         Handles all the shared quit and fullscreen keys, then passes every event
         to 'handle_event' so subclasses can react to it as well.
         """
         for event in pg.event.get():
             if event.type == pg.QUIT:
                 self.set_state(GameState.quitting)
-            
+
             elif event.type == pg.KEYDOWN:
                 if event.key == pg.K_ESCAPE:
                     self.on_escape()
                 elif event.key == pg.K_f:
                     self.game.display.toggle_fullscreen()
-                
+
             self.handle_event(event)
 
     def on_escape(self):
         """React to the Escape key. Quits by default; screens override this."""
         self.set_state(GameState.quitting)
-            
+
     def loop(self):
         while self.state != GameState.quitting:
             self.handle_events()
-            
+
     def handle_event(self, event):
         """Handle a single event. Override in subclasses.
 
         Args:
             event: The pygame event to handle
         """
-        
+
     def set_state(self, new_state):
         self.game.set_state(new_state)
-    
+
     @property
     def screen(self):
         return self.game.screen
-    
+
     @property
     def state(self):
         """The current 'GameState'."""
         return self.game.state
+
 
 class GameMenu(GameLoop):
     """The main menu screen."""
@@ -146,6 +156,7 @@ class GameMenu(GameLoop):
         elif item == "Quit":
             self.set_state(GameState.quitting)
 
+
 class GamePause(GameLoop):
     """The pause menu, drawn over a dimmed copy of the last game frame."""
 
@@ -197,10 +208,11 @@ class GamePause(GameLoop):
             elif item == "Quit game":
                 self.set_state(GameState.quitting)
 
+
 @dataclass
 class GamePlaying(GameLoop):
     """The gameplay screen."""
-    
+
     layers: pg.sprite.LayeredUpdates
     player: "Player"
     camera: "Camera"
@@ -212,15 +224,15 @@ class GamePlaying(GameLoop):
     message_timer: int = 0
     scare_timer: int = 0
     show_lurkers: bool = False
-    
+
     @property
     def mouse_position(self):
-        return pg.mouse.get_pos() 
- 
+        return pg.mouse.get_pos()
+
     def loop(self):
         clock = pg.time.Clock()
         font = pg.font.Font(None, 28)
-    
+
         while self.state == GameState.game_playing:
             self.handle_events()
 
@@ -234,12 +246,15 @@ class GamePlaying(GameLoop):
             health = self.player.health
             self.layers.update()
             if self.player.health < health:
-                self.show_message(f"Something hit you! Health: {self.player.health}", 90)
+                self.show_message(
+                    f"Something hit you! Health: {self.player.health}", 90
+                )
             self.camera.follow(self.player.hitbox.center)
             self._check_lurkers()
-            
+
             active = {
-                name for name, rect in ROOMS.items()
+                name
+                for name, rect in ROOMS.items()
                 if self.player.hitbox.colliderect(rect.inflate(48, 48))
             }
 
@@ -250,10 +265,10 @@ class GamePlaying(GameLoop):
             )
             for sprite in self.layers.sprites():
                 self.screen.blit(sprite.image, self.camera.apply(sprite.rect))
-                
+
             if self.darkness_enabled:
                 self.darkness.render(self.screen, self.player, self.camera)
-                
+
             for name, rect in ROOMS.items():
                 if name not in active:
                     pg.draw.rect(self.screen, (0, 0, 0), self.camera.apply(rect))
@@ -265,7 +280,7 @@ class GamePlaying(GameLoop):
             self.game.display.present()
             pg.display.set_caption(f"FPS {round(clock.get_fps())}")
             clock.tick(DESIRED_FPS)
- 
+
     def _check_lurkers(self):
         """Start a jumpscare if the player walks into an invisible monster."""
         for lurker in self.lurkers:
@@ -284,7 +299,7 @@ class GamePlaying(GameLoop):
             text = font.render("*you hear something*", True, (230, 230, 230))
             text.set_alpha(int(60 + 195 * loudness))
             self.screen.blit(text, (20, 20))
- 
+
     def _draw_jumpscare(self):
         """Placeholder jumpscare: a shaking face that fills the screen."""
         shake = 20 if self.scare_timer % 4 < 2 else -20
@@ -324,7 +339,7 @@ class GamePlaying(GameLoop):
             message = target.interact(self.player)
             if message:
                 self.show_message(message)
-    
+
     def show_message(self, text, frames=180):
         self.message = text
         self.message_timer = frames

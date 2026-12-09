@@ -1,21 +1,24 @@
 import math
+
 import pygame as pg
+
 from scp.sprites import Layer, Sprite
 
-SPEED = 6 # pixels per frame while the flashlight is on
+SPEED = 6  # pixels per frame while the flashlight is on
 HEALTH = 6
-DAMAGE_DARK = 1     # 6 shots to kill with the flashlight off
-DAMAGE_LIT = 3      # 2 shots to kill with the flashlight on
+DAMAGE_DARK = 1  # 6 shots to kill with the flashlight off
+DAMAGE_LIT = 3  # 2 shots to kill with the flashlight on
 ATTACK_DAMAGE = 1
-ATTACK_COOLDOWN = 60    # frames between attacks
-HIT_FRAMES = 6          # how long the monster flashes red when shot
-REVEAL_FRAMES = 90      # how long a flashed lurker stays visible (1.5 s)
-NOISE_RANGE = 400       # pixels at which a lurker can be heard
+ATTACK_COOLDOWN = 60  # frames between attacks
+HIT_FRAMES = 6  # how long the monster flashes red when shot
+REVEAL_FRAMES = 90  # how long a flashed lurker stays visible (1.5 s)
+NOISE_RANGE = 400  # pixels at which a lurker can be heard
 SIZE = 56
 
 BODY_COLOUR = (150, 140, 130)
 HIT_COLOUR = (200, 50, 40)
 EYE_COLOUR = (20, 10, 10)
+
 
 def draw_monster(body_colour):
     """Draw a placeholder monster facing right."""
@@ -25,6 +28,7 @@ def draw_monster(body_colour):
     for y in (SIZE // 2 - 10, SIZE // 2 + 10):
         pg.draw.circle(surface, EYE_COLOUR, (SIZE - 12, y), 5)
     return surface
+
 
 class FlashMonster(Sprite):
     """An enemy that only moves while the player's flashlight is on.
@@ -81,7 +85,7 @@ class FlashMonster(Sprite):
 
     def _show(self, surface):
         self.surface = surface
-        self._last_angle = None     # forces 'rotate' to redraw
+        self._last_angle = None  # forces 'rotate' to redraw
         self.rotate(self.orientation)
 
     def _chase(self):
@@ -125,6 +129,7 @@ class FlashMonster(Sprite):
             self.target.health = max(0, self.target.health - ATTACK_DAMAGE)
             self.cooldown = ATTACK_COOLDOWN
 
+
 def draw_lurker():
     """Draw a placeholder for the invisible monster."""
     surface = pg.Surface((SIZE, SIZE), pg.SRCALPHA)
@@ -133,22 +138,23 @@ def draw_lurker():
     for x in (SIZE // 2 - 10, SIZE // 2 + 10):
         pg.draw.circle(surface, (230, 230, 230), (x, SIZE // 2), 5)
     return surface
- 
+
+
 class LurkingMonster(Sprite):
     """An invisible monster that never moves.
- 
+
     It shows itself for a short time when the flashlight hits it. The game
     loop handles the jumpscare when the player touches it.
- 
+
     Attributes:
         target: The 'Player' whose flashlight can reveal the monster.
         hitbox: Rect the player must not touch.
         reveal_timer: Frames left before the monster is invisible again.
         debug_visible: Always draw the monster, for playtesting.
     """
- 
+
     _layer = Layer.enemies
- 
+
     def __init__(self, target, **kwargs):
         super().__init__(**kwargs)
         self.target = target
@@ -159,7 +165,7 @@ class LurkingMonster(Sprite):
         self.reveal_timer = 0
         self.debug_visible = False
         self.image = self.hidden_image
- 
+
     @classmethod
     def create(cls, position, groups, target):
         return cls.create_from_surface(
@@ -168,7 +174,7 @@ class LurkingMonster(Sprite):
             position=position,
             target=target,
         )
- 
+
     def update(self):
         if self.target.lights(self.rect.center):
             self.reveal_timer = REVEAL_FRAMES
@@ -176,7 +182,7 @@ class LurkingMonster(Sprite):
             self.reveal_timer -= 1
         visible = self.reveal_timer > 0 or self.debug_visible
         self.image = self.visible_image if visible else self.hidden_image
- 
+
     def loudness(self, point):
         """How loud the monster is at 'point', from 0 (silent) to 1."""
         distance = pg.Vector2(point).distance_to(self.rect.center)

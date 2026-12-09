@@ -1,11 +1,15 @@
-import pygame as pg
 import math
+
+import pygame as pg
+
 from scp.sprites import Sprite
 
 STEP = 8
 
+
 class Bullet(Sprite):
     """A bullet fired by the player that fires in a straight line until it hits something."""
+
     def __init__(self, solid_rects, bounds, enemies, speed=100, **kwargs):
         """Initialize the bullet.
 
@@ -23,10 +27,10 @@ class Bullet(Sprite):
         rad = math.radians(self.orientation)
         self.velocity = pg.Vector2(math.cos(rad), -math.sin(rad)) * speed
         self.pos = pg.Vector2(self.rect.center)
-        
+
     def update(self):
         """Move forward in small steps until the frame's distance is covered.
- 
+
         The bullet is removed if it hits an enemy or a wall, or goes out of
         bounds.
         """
@@ -43,5 +47,3 @@ class Bullet(Sprite):
                 self.kill()
                 return
         self.pos += self.velocity
-            
-            

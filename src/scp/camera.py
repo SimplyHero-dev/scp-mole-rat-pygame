@@ -1,7 +1,7 @@
 import pygame as pg
 
-class Camera:
 
+class Camera:
     def __init__(self, view_size, world_size):
         self.view = pg.Vector2(view_size)
         self.world = pg.Vector2(world_size)
@@ -21,4 +21,3 @@ class Camera:
 
     def to_world(self, point):
         return pg.Vector2(point) + self.offset
-    

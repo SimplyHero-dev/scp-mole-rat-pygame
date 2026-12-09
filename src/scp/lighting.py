@@ -1,7 +1,8 @@
-import pygame as pg
 import math
-import random
 from dataclasses import dataclass
+
+import pygame as pg
+
 from scp.player import FLASH_HALF_ANGLE, FLASH_RANGE
 
 DARKNESS_ALPHA = 241
@@ -24,9 +25,10 @@ def make_radial(radius, strength, power=2.0):
     """
     surface = pg.Surface((radius * 2, radius * 2), pg.SRCALPHA)
     for r in range(radius, 0, -2):
-        alpha = int(strength * (1 -r / radius) ** power)
+        alpha = int(strength * (1 - r / radius) ** power)
         pg.draw.circle(surface, (255, 255, 255, alpha), (radius, radius), r)
     return surface
+
 
 def make_cone(radius, half_angle, strength):
     """Create a flashlight cone, soft at the edges and far end.
@@ -55,14 +57,16 @@ def make_cone(radius, half_angle, strength):
 
     cone = pg.transform.smoothscale(small, (radius * 2, radius * 2))
     # fade out toward the far end, and apply the overall strength
-    cone.blit(make_radial(radius, 255, power=0.7), (0, 0),
-              special_flags=pg.BLEND_RGBA_MULT)
+    cone.blit(
+        make_radial(radius, 255, power=0.7), (0, 0), special_flags=pg.BLEND_RGBA_MULT
+    )
     cone.fill((255, 255, 255, strength), special_flags=pg.BLEND_RGBA_MULT)
     return cone
 
 
 class Darkness:
     """Covers the screen in darkness, with soft light cut out of it."""
+
     def __init__(self, size, lights=()):
         self.surface = pg.Surface(size, pg.SRCALPHA)
         self.glow = make_radial(GLOW_RADIUS, GLOW_STRENGTH)
@@ -82,7 +86,7 @@ class Darkness:
         for light, _, reveal in self.lamps:
             if reveal:
                 self._cut(reveal, camera.to_screen(light.position))
-        
+
         if player.flash_on:
             cone = pg.transform.rotate(self.cone, player.aim_angle)
             self._cut(cone, camera.to_screen(player.flash_origin))
@@ -110,11 +114,12 @@ class Darkness:
                 sign = pg.Rect((0, 0), light.sign)
                 sign.center = rect.center
                 pg.draw.rect(screen, light.colour, sign)
-    
+
     def _cut(self, light, center):
         """Remove darkness where 'light' is bright, centered on 'center'."""
         rect = light.get_rect(center=(round(center.x), round(center.y)))
         self.surface.blit(light, rect, special_flags=pg.BLEND_RGBA_SUB)
+
 
 @dataclass
 class LightSource:
@@ -125,7 +130,3 @@ class LightSource:
     reveal: int = 0
     flicker: float = 0.0
     sign: tuple = None
-    
-
-    
-    

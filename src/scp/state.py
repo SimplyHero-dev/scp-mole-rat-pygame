@@ -1,5 +1,6 @@
 import enum
 
+
 class GameState(enum.Enum):
     unknown = "unknown"
     initializing = "initializing"
@@ -10,6 +11,7 @@ class GameState(enum.Enum):
     main_menu = "main_menu"
     game_ending = "game_ended"
     quitting = "quitting"
-    
+
+
 class StateError(Exception):
     pass
