@@ -13,7 +13,7 @@ from scp.lighting import Darkness
 from scp.doors import Door, LockedDoor
 from scp.keycards import CardId, Keycard
 from scp.level import MAIN_ENTRANCE, WORLD_RECT, create_doors, create_walls, render_level
-from scp.level import FLASH_MONSTER_SPAWNS
+from scp.level import get_flash_monster_spawns
 
 SCREENRECT = pg.Rect(0, 0, TILE_WIDTH * TILES_X, TILE_HEIGHT * TILES_Y)
 
@@ -138,7 +138,12 @@ class ScpGame:
             animation_speed = 8,
         )
 
-        for position in FLASH_MONSTER_SPAWNS:
+        monster_spawns = get_flash_monster_spawns(
+            count=10,
+            room_chance=0.20,
+        )
+
+        for position in monster_spawns:
             factory.create_flash_monster(position, player)
 
         interactables = pg.sprite.Group()

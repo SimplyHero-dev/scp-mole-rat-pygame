@@ -56,6 +56,41 @@ FLASH_MONSTER_SPAWNS = [
     (6600, 4200),     # east_room
 ]
 
+# Spawn positions inside rooms (indices from FLASH_MONSTER_SPAWNS)
+FLASH_MONSTER_ROOM_SPAWNS = {
+    2, 3, 4, 13, 15, 16, 20, 21
+}
+
+
+def get_flash_monster_spawns(count=10, rng=None, room_chance=0.20):
+    """Select multiple unique monster spawn positions."""
+
+    if rng is None:
+        rng = random
+
+    room_spawns = [
+        pos for i, pos in enumerate(FLASH_MONSTER_SPAWNS)
+        if i in FLASH_MONSTER_ROOM_SPAWNS
+    ]
+
+    open_spawns = [
+        pos for i, pos in enumerate(FLASH_MONSTER_SPAWNS)
+        if i not in FLASH_MONSTER_ROOM_SPAWNS
+    ]
+
+    room_count = round(count * room_chance)
+    open_count = count - room_count
+
+    room_count = min(room_count, len(room_spawns))
+    open_count = min(open_count, len(open_spawns))
+
+    selected = rng.sample(open_spawns, open_count)
+    selected += rng.sample(room_spawns, room_count)
+
+    rng.shuffle(selected)
+
+    return selected
+
 def weather(surface, area, rng, density=1.0, strength=14):
     """Make whatever is already drawn in `area` look worn and dirty.
 
