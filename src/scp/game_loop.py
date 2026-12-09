@@ -11,6 +11,7 @@ DESIRED_FPS = 60
 
 INTERACT_KEY = pg.K_e
 REACH = 148
+SCARE_FRAMES = 60
 
 MENU_ITEMS = ["Start", "Fullscreen", "Quit"]
 PAUSE_ITEMS = ["Resume", "Fullscreen", "Return to menu", "Quit game"]
@@ -205,9 +206,12 @@ class GamePlaying(GameLoop):
     camera: "Camera"
     darkness: Darkness
     interactables: pg.sprite.Group
+    lurkers: pg.sprite.Group
     darkness_enabled: bool = False
     message: str = ""
     message_timer: int = 0
+    scare_timer: int = 0
+    show_lurkers: bool = False
     
     @property
     def mouse_position(self):
@@ -220,11 +224,19 @@ class GamePlaying(GameLoop):
         while self.state == GameState.game_playing:
             self.handle_events()
 
+            if self.scare_timer > 0:  # the game is frozen during a jumpscare
+                self.scare_timer -= 1
+                self._draw_jumpscare()
+                self.game.display.present()
+                clock.tick(DESIRED_FPS)
+                continue
+
             health = self.player.health
             self.layers.update()
             if self.player.health < health:
                 self.show_message(f"Something hit you! Health: {self.player.health}", 90)
             self.camera.follow(self.player.hitbox.center)
+            self._check_lurkers()
             
             active = {
                 name for name, rect in ROOMS.items()
@@ -245,13 +257,45 @@ class GamePlaying(GameLoop):
             for name, rect in ROOMS.items():
                 if name not in active:
                     pg.draw.rect(self.screen, (0, 0, 0), self.camera.apply(rect))
+            self._draw_noise(font)
             if self.message_timer > 0:
                 self.message_timer -= 1
                 text = font.render(self.message, True, (230, 230, 230))
                 self.screen.blit(text, (20, self.screen.get_height() - 40))
             self.game.display.present()
             pg.display.set_caption(f"FPS {round(clock.get_fps())}")
-            clock.tick(DESIRED_FPS)  
+            clock.tick(DESIRED_FPS)
+ 
+    def _check_lurkers(self):
+        """Start a jumpscare if the player walks into an invisible monster."""
+        for lurker in self.lurkers:
+            if lurker.hitbox.colliderect(self.player.hitbox):
+                lurker.kill()  # one scare per monster
+                self.scare_timer = SCARE_FRAMES
+                return
+
+    def _draw_noise(self, font):
+        """Placeholder for sound: text that gets brighter the closer you are."""
+        loudness = max(
+            (m.loudness(self.player.hitbox.center) for m in self.lurkers),
+            default=0,
+        )
+        if loudness > 0:
+            text = font.render("*you hear something*", True, (230, 230, 230))
+            text.set_alpha(int(60 + 195 * loudness))
+            self.screen.blit(text, (20, 20))
+ 
+    def _draw_jumpscare(self):
+        """Placeholder jumpscare: a shaking face that fills the screen."""
+        shake = 20 if self.scare_timer % 4 < 2 else -20
+        x = self.screen.get_width() // 2 + shake
+        y = self.screen.get_height() // 2
+        self.screen.fill((60, 0, 0))
+        pg.draw.ellipse(self.screen, (200, 195, 185), (x - 300, y - 420, 600, 840))
+        for eye_x in (x - 130, x + 130):
+            pg.draw.circle(self.screen, (0, 0, 0), (eye_x, y - 120), 80)
+            pg.draw.circle(self.screen, (220, 30, 30), (eye_x, y - 120), 14)
+        pg.draw.ellipse(self.screen, (0, 0, 0), (x - 120, y + 80, 240, 280))
 
     def on_escape(self):
         self.set_state(GameState.paused)
@@ -263,6 +307,11 @@ class GamePlaying(GameLoop):
 
             elif event.key == pg.K_p:
                 self.darkness_enabled = not self.darkness_enabled
+
+            elif event.key == pg.K_o:  # playtesting: show invisible monsters
+                self.show_lurkers = not self.show_lurkers
+                for lurker in self.lurkers:
+                    lurker.debug_visible = self.show_lurkers
 
             elif event.key == INTERACT_KEY:
                 self._interact()

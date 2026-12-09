@@ -1,7 +1,7 @@
 import pygame as pg
 from dataclasses import dataclass, field
 from scp.bullets import Bullet
-from scp.monsters import FlashMonster
+from scp.monsters import FlashMonster, LurkingMonster
 
 @dataclass
 class SpriteFactory:
@@ -60,4 +60,22 @@ class SpriteFactory:
             groups=[self.layers, self.enemies],
             target=target,
             solid_rects=self.solid_rects,
+        )
+
+    def create_lurking_monster(self, position, target, group):
+        """Create an invisible monster that stands still.
+ 
+        Args:
+            position: (x, y) pixel position of the monster's center.
+            target: The 'Player' whose flashlight can reveal it.
+            group: Group holding only lurking monsters. They are kept out of
+                'enemies', so bullets pass through them.
+ 
+        Returns:
+            The new 'LurkingMonster'.
+        """
+        return LurkingMonster.create(
+            position=position,
+            groups=[self.layers, group],
+            target=target,
         )

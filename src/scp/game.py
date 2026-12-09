@@ -13,7 +13,7 @@ from scp.lighting import Darkness
 from scp.doors import Door, LockedDoor
 from scp.keycards import CardId, Keycard
 from scp.level import MAIN_ENTRANCE, WORLD_RECT, create_doors, create_walls, render_level
-from scp.level import get_flash_monster_spawns
+from scp.level import get_flash_monster_spawns, get_lurker_spawns
 
 SCREENRECT = pg.Rect(0, 0, TILE_WIDTH * TILES_X, TILE_HEIGHT * TILES_Y)
 
@@ -146,6 +146,10 @@ class ScpGame:
         for position in monster_spawns:
             factory.create_flash_monster(position, player)
 
+        lurkers = pg.sprite.Group()
+        for position in get_lurker_spawns(5, monster_spawns, player.hitbox.center):
+            factory.create_lurking_monster(position, player, lurkers)
+
         interactables = pg.sprite.Group()
         for area in create_doors():
             Door.create(area, [layers, interactables], solid_rects)
@@ -168,6 +172,7 @@ class ScpGame:
             camera = camera,
             darkness = Darkness(self.screen_rect.size, create_lights()),
             interactables=interactables,
+            lurkers=lurkers,
         )
 
         self.game_pause = GamePause(game=self)

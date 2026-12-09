@@ -9,6 +9,8 @@ DAMAGE_LIT = 3      # 2 shots to kill with the flashlight on
 ATTACK_DAMAGE = 1
 ATTACK_COOLDOWN = 60    # frames between attacks
 HIT_FRAMES = 6          # how long the monster flashes red when shot
+REVEAL_FRAMES = 90      # how long a flashed lurker stays visible (1.5 s)
+NOISE_RANGE = 400       # pixels at which a lurker can be heard
 SIZE = 56
 
 BODY_COLOUR = (150, 140, 130)
@@ -122,3 +124,60 @@ class FlashMonster(Sprite):
         elif self.hitbox.colliderect(self.target.hitbox.inflate(8, 8)):
             self.target.health = max(0, self.target.health - ATTACK_DAMAGE)
             self.cooldown = ATTACK_COOLDOWN
+
+def draw_lurker():
+    """Draw a placeholder for the invisible monster."""
+    surface = pg.Surface((SIZE, SIZE), pg.SRCALPHA)
+    center = (SIZE // 2, SIZE // 2)
+    pg.draw.circle(surface, (90, 60, 130), center, SIZE // 2)
+    for x in (SIZE // 2 - 10, SIZE // 2 + 10):
+        pg.draw.circle(surface, (230, 230, 230), (x, SIZE // 2), 5)
+    return surface
+ 
+class LurkingMonster(Sprite):
+    """An invisible monster that never moves.
+ 
+    It shows itself for a short time when the flashlight hits it. The game
+    loop handles the jumpscare when the player touches it.
+ 
+    Attributes:
+        target: The 'Player' whose flashlight can reveal the monster.
+        hitbox: Rect the player must not touch.
+        reveal_timer: Frames left before the monster is invisible again.
+        debug_visible: Always draw the monster, for playtesting.
+    """
+ 
+    _layer = Layer.enemies
+ 
+    def __init__(self, target, **kwargs):
+        super().__init__(**kwargs)
+        self.target = target
+        self.hitbox = pg.Rect(0, 0, 48, 48)
+        self.hitbox.center = self.rect.center
+        self.visible_image = self.image
+        self.hidden_image = pg.Surface(self.rect.size, pg.SRCALPHA)
+        self.reveal_timer = 0
+        self.debug_visible = False
+        self.image = self.hidden_image
+ 
+    @classmethod
+    def create(cls, position, groups, target):
+        return cls.create_from_surface(
+            groups=groups,
+            surface=draw_lurker(),
+            position=position,
+            target=target,
+        )
+ 
+    def update(self):
+        if self.target.lights(self.rect.center):
+            self.reveal_timer = REVEAL_FRAMES
+        elif self.reveal_timer > 0:
+            self.reveal_timer -= 1
+        visible = self.reveal_timer > 0 or self.debug_visible
+        self.image = self.visible_image if visible else self.hidden_image
+ 
+    def loudness(self, point):
+        """How loud the monster is at 'point', from 0 (silent) to 1."""
+        distance = pg.Vector2(point).distance_to(self.rect.center)
+        return max(0.0, 1 - distance / NOISE_RANGE)

@@ -91,6 +91,23 @@ def get_flash_monster_spawns(count=10, rng=None, room_chance=0.20):
 
     return selected
 
+def get_lurker_spawns(count, taken, start, rng=None, min_distance=600):
+    """Select spawn positions for the invisible monsters.
+ 
+    Args:
+        count: How many positions to pick.
+        taken: Positions already used by other monsters.
+        start: The player's start position.
+        rng: A `random.Random`, or None for the shared one.
+        min_distance: Closest a monster may be to the start, in pixels.
+    """
+    rng = rng or random
+    free = [
+        pos for pos in FLASH_MONSTER_SPAWNS
+        if pos not in taken and pg.Vector2(pos).distance_to(start) >= min_distance
+    ]
+    return rng.sample(free, min(count, len(free)))
+
 def weather(surface, area, rng, density=1.0, strength=14):
     """Make whatever is already drawn in `area` look worn and dirty.
 
