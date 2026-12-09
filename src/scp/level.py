@@ -21,6 +21,41 @@ MAIN_ENTRANCE = pg.Rect(
     ENTRANCE_SIZE,
 )
 
+
+FLASH_MONSTER_SPAWNS = [
+    # Upper section
+    (900, 300),       # north_hall
+    (1450, 400),      # north_hall
+    (300, 900),       # room_a
+    (900, 900),       # room_b
+    (1500, 950),      # room_c
+
+    # Central area
+    (2100, 1600),     # open corridor
+    (1500, 1800),     # courtyard approach
+    (1500, 2500),     # courtyard
+    (2500, 2400),     # eastern courtyard approach
+    (2800, 1800),     # central open area
+
+    # Western section
+    (800, 1900),      # west entrance
+    (800, 2550),      # west corridor
+    (800, 3200),      # west corridor
+    (300, 2700),      # west_2
+
+    # Lower section
+    (1700, 3500),     # lower approach
+    (2100, 4200),     # lower_west
+    (3300, 4200),     # lower_mid
+    (3800, 3500),     # lower_mid entrance
+
+    # Eastern section
+    (4700, 2900),     # east approach
+    (5200, 3500),     # east_hall
+    (5800, 4000),     # east_hall
+    (6600, 4200),     # east_room
+]
+
 def weather(surface, area, rng, density=1.0, strength=14):
     """Make whatever is already drawn in `area` look worn and dirty.
 

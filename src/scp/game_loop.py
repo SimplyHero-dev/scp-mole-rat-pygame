@@ -220,7 +220,10 @@ class GamePlaying(GameLoop):
         while self.state == GameState.game_playing:
             self.handle_events()
 
+            health = self.player.health
             self.layers.update()
+            if self.player.health < health:
+                self.show_message(f"Something hit you! Health: {self.player.health}", 90)
             self.camera.follow(self.player.hitbox.center)
             
             active = {

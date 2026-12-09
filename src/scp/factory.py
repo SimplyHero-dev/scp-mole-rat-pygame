@@ -1,6 +1,7 @@
 import pygame as pg
 from dataclasses import dataclass, field
 from scp.bullets import Bullet
+from scp.monsters import FlashMonster
 
 @dataclass
 class SpriteFactory:
@@ -16,6 +17,7 @@ class SpriteFactory:
     bullets: pg.sprite.Group
     solid_rects: list
     bounds: pg.Rect
+    enemies: pg.sprite.Group
     _bullet_image: pg.Surface = field(init=False, repr=False)
     
     def __post_init__(self):
@@ -40,4 +42,22 @@ class SpriteFactory:
             orientation=angle,
             solid_rects=self.solid_rects,
             bounds=self.bounds,
+            enemies=self.enemies,
+        )
+
+    def create_flash_monster(self, position, target):
+        """Create a monster that moves while the target's flashlight is on.
+ 
+        Args:
+            position: (x, y) pixel position of the monster's center.
+            target: The 'Player' the monster hunts.
+ 
+        Returns:
+            The new 'FlashMonster'.
+        """
+        return FlashMonster.create(
+            position=position,
+            groups=[self.layers, self.enemies],
+            target=target,
+            solid_rects=self.solid_rects,
         )

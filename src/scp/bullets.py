@@ -2,9 +2,11 @@ import pygame as pg
 import math
 from scp.sprites import Sprite
 
+STEP = 8
+
 class Bullet(Sprite):
     """A bullet fired by the player that fires in a straight line until it hits something."""
-    def __init__(self, solid_rects, bounds, speed=100, **kwargs):
+    def __init__(self, solid_rects, bounds, enemies, speed=100, **kwargs):
         """Initialize the bullet.
 
         Args:
@@ -17,16 +19,29 @@ class Bullet(Sprite):
         super().__init__(**kwargs)
         self.solid_rects = solid_rects
         self.bounds = bounds
+        self.enemies = enemies
         rad = math.radians(self.orientation)
         self.velocity = pg.Vector2(math.cos(rad), -math.sin(rad)) * speed
         self.pos = pg.Vector2(self.rect.center)
         
     def update(self):
-        """Move forward, and remove the bullet if it hits a wall or goes out of bounds."""
+        """Move forward in small steps until the frame's distance is covered.
+ 
+        The bullet is removed if it hits an enemy or a wall, or goes out of
+        bounds.
+        """
+        steps = max(1, math.ceil(self.velocity.length() / STEP))
+        for i in range(steps + 1):
+            self.rect.center = self.pos + self.velocity * (i / steps)
+            for enemy in self.enemies:
+                if self.rect.colliderect(enemy.hitbox):
+                    enemy.hit()
+                    self.kill()
+                    return
+            hit_wall = self.rect.collidelist(self.solid_rects) != -1
+            if hit_wall or not self.bounds.colliderect(self.rect):
+                self.kill()
+                return
         self.pos += self.velocity
-        self.rect.center = self.pos
-        hit_wall = self.rect.collidelist(self.solid_rects) != -1
-        if hit_wall or not self.bounds.colliderect(self.rect):
-            self.kill()
             
             
