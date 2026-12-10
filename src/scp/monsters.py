@@ -23,16 +23,6 @@ HIT_COLOUR = (200, 50, 40)
 EYE_COLOUR = (255, 255, 255)
 
 
-def draw_monster(body_colour):
-    """Draw a placeholder monster facing right."""
-    surface = pg.Surface((SIZE, SIZE), pg.SRCALPHA)
-    center = (SIZE // 2, SIZE // 2)
-    pg.draw.circle(surface, body_colour, center, SIZE // 2)
-    for y in (SIZE // 2 - 10, SIZE // 2 + 10):
-        pg.draw.circle(surface, EYE_COLOUR, (SIZE - 12, y), 5)
-    return surface
-
-
 class FlashMonster(Sprite):
     """An enemy that only moves while the player's flashlight is on.
 
