@@ -91,7 +91,7 @@ def load_all_animations():
         "Idle_4.png",
         frame_width=128,
         frame_height=128,
-    )[:4])
+    )[12:16])
 
     FLASH_MONSTER_WALKING.clear()
     FLASH_MONSTER_WALKING.extend(
@@ -100,7 +100,7 @@ def load_all_animations():
         "Run.png",
         frame_width=128,
         frame_height=128,
-    )[:6])
+    )[18:24])
 
     FLASH_MONSTER_HIT.clear()
     FLASH_MONSTER_HIT.extend(
@@ -109,6 +109,6 @@ def load_all_animations():
         "Hit_1.png",
         frame_width=128,
         frame_height=128,
-    )[:5])
+    )[15:20])
 
     # ___FLIPPED = [pygame.transform.flip(frame, True, False) for frame in ___]
