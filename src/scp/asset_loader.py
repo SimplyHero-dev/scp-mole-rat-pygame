@@ -106,7 +106,7 @@ def load_all_animations():
     FLASH_MONSTER_HIT.extend(
         pg.transform.scale_by(frame, FLASH_MONSTER_SCALE)
         for frame in import_spritesheet(
-        "Hit_1.png",
+        "hit_1.png",
         frame_width=128,
         frame_height=128,
     )[15:20])

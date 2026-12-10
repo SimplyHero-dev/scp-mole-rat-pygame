@@ -52,6 +52,28 @@ FLASH_MONSTER_SPAWNS = [
     (5200, 3500),  # east_hall
     (5800, 4000),  # east_hall
     (6600, 4200),  # east_room
+    # Additional central open area
+    (2400, 1300),
+    (3000, 1300),
+    (3600, 1500),
+    (3900, 2100),
+    (3200, 2200),
+    (2600, 2700),
+    (3500, 2700),
+    (3900, 2900),
+
+    # Additional western and central corridors
+    (1400, 1500),
+    (800, 1500),
+    (1400, 3200),
+
+    # Additional lower open area
+    (2500, 3300),
+    (3300, 3400),
+
+    # Additional eastern approach
+    (4700, 2600),
+    (5500, 2700),
 ]
 
 # Spawn positions inside rooms (indices from FLASH_MONSTER_SPAWNS)
