@@ -162,12 +162,81 @@ class FlashMonster(Sprite):
 
 
 def draw_lurker():
-    """Draw a placeholder for the invisible monster."""
-    surface = pg.Surface((SIZE, SIZE), pg.SRCALPHA)
-    center = (SIZE // 2, SIZE // 2)
-    pg.draw.circle(surface, (200, 195, 185), center, SIZE // 2)
-    for x in (SIZE // 2 - 10, SIZE // 2 + 10):
-        pg.draw.circle(surface, (220, 30, 30), (x, SIZE // 2), 5)
+    """Draw the Lurker's mask surrounded by living darkness."""
+    surface = pg.Surface((SIZE * 2, SIZE * 2), pg.SRCALPHA)
+    cx = SIZE
+    cy = SIZE
+
+    # Darkness surrounding the mask
+    tentacles = [
+        [(cx - 15, cy - 20), (cx - 30, cy - 35),
+         (cx - 42, cy - 28), (cx - 48, cy - 42)],
+        [(cx + 15, cy - 20), (cx + 30, cy - 35),
+         (cx + 42, cy - 28), (cx + 48, cy - 42)],
+        [(cx - 22, cy - 5), (cx - 38, cy - 5),
+         (cx - 45, cy + 8), (cx - 52, cy + 4)],
+        [(cx + 22, cy - 5), (cx + 38, cy - 5),
+         (cx + 45, cy + 8), (cx + 52, cy + 4)],
+        [(cx - 15, cy + 20), (cx - 30, cy + 35),
+         (cx - 40, cy + 30), (cx - 45, cy + 45)],
+        [(cx + 15, cy + 20), (cx + 30, cy + 35),
+         (cx + 40, cy + 30), (cx + 45, cy + 45)],
+    ]
+
+    for points in tentacles:
+        pg.draw.lines(
+            surface, (8, 5, 12, 240), False, points, 8
+        )
+        pg.draw.circle(surface, (8, 5, 12, 240), points[0], 5)
+
+        # Pointed ends
+        pg.draw.line(
+            surface,
+            (8, 5, 12, 240),
+            points[-2],
+            points[-1],
+            3,
+        )
+
+    # Dark outline around the mask
+    pg.draw.ellipse(
+        surface,
+        (15, 10, 15),
+        (cx - 30, cy - 32, 60, 64),
+    )
+
+    # Pale elongated face
+    pg.draw.ellipse(
+        surface,
+        (200, 195, 185),
+        (cx - 26, cy - 29, 52, 58),
+    )
+
+    # Eye sockets
+    eye_y = cy - 9
+
+    for eye_x in (cx - 12, cx + 12):
+        pg.draw.ellipse(
+            surface,
+            (5, 3, 5),
+            (eye_x - 8, eye_y - 7, 16, 14),
+        )
+
+        # Red eyes
+        pg.draw.circle(
+            surface,
+            (220, 30, 30),
+            (eye_x, eye_y),
+            4,
+        )
+
+    # Large black mouth
+    pg.draw.ellipse(
+        surface,
+        (5, 3, 5),
+        (cx - 12, cy + 7, 24, 19),
+    )
+
     return surface
 
 
