@@ -165,9 +165,9 @@ def draw_lurker():
     """Draw a placeholder for the invisible monster."""
     surface = pg.Surface((SIZE, SIZE), pg.SRCALPHA)
     center = (SIZE // 2, SIZE // 2)
-    pg.draw.circle(surface, (90, 60, 130), center, SIZE // 2)
+    pg.draw.circle(surface, (200, 195, 185), center, SIZE // 2)
     for x in (SIZE // 2 - 10, SIZE // 2 + 10):
-        pg.draw.circle(surface, (230, 230, 230), (x, SIZE // 2), 5)
+        pg.draw.circle(surface, (220, 30, 30), (x, SIZE // 2), 5)
     return surface
 
 
