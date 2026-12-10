@@ -2,7 +2,7 @@ import math
 
 import pygame as pg
 
-from scp.asset_loader import FLASH_MONSTER_IDLE, FLASH_MONSTER_WALKING
+from scp.asset_loader import FLASH_MONSTER_IDLE, FLASH_MONSTER_WALKING, FLASH_MONSTER_HIT
 from scp.sprites import AnimationState, Sprite
 from scp.sprites import Layer, Sprite
 
@@ -57,6 +57,7 @@ class FlashMonster(Sprite):
         self.animations = {
             AnimationState.idle: FLASH_MONSTER_IDLE,
             AnimationState.walking: FLASH_MONSTER_WALKING,
+            AnimationState.hit: FLASH_MONSTER_HIT,
         }
         self.set_animation(
             AnimationState.idle,
@@ -78,6 +79,17 @@ class FlashMonster(Sprite):
         )
 
     def update(self):
+
+        if self.animation_state == AnimationState.hit:
+            self.animate()
+
+            if self.animation_state == AnimationState.stopped:
+                self._set_state(
+                    AnimationState.walking if self.target.flash_on
+                    else AnimationState.idle
+                )
+
+            return
         if self.hit_timer == 0:
             if self.target.flash_on:
                 self._set_state(AnimationState.walking)
@@ -104,7 +116,11 @@ class FlashMonster(Sprite):
             self.kill()
             return
         self.hit_timer = HIT_FRAMES
-        self._show(self.hit_surface)
+        self.set_animation(
+            AnimationState.hit,
+            self.animations[AnimationState.hit],
+            loop=False,
+        )
 
     def _set_state(self, state):
         if state != self.animation_state:

@@ -12,6 +12,7 @@ class AnimationState(enum.Enum):
     dying = "dying"
     exploding = "exploding"
     idle = "idle"
+    hit = "hit"
 
     @classmethod
     def state_kill_sprite(cls, state):
