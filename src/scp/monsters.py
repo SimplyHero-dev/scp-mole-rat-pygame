@@ -18,11 +18,6 @@ NOISE_RANGE = 400  # pixels at which a lurker can be heard
 SIZE = 56
 ANIMATION_DELAY = 8
 
-BODY_COLOUR = (20, 20, 20)
-HIT_COLOUR = (200, 50, 40)
-EYE_COLOUR = (255, 255, 255)
-
-
 class FlashMonster(Sprite):
     """An enemy that only moves while the player's flashlight is on.
 
@@ -54,7 +49,6 @@ class FlashMonster(Sprite):
             FLASH_MONSTER_IDLE,
             loop=True,
         )
-        self.hit_surface = draw_monster(HIT_COLOUR)
         self.hit_timer = 0
         self.cooldown = 0
 
