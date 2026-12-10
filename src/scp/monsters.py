@@ -2,6 +2,8 @@ import math
 
 import pygame as pg
 
+from scp.asset_loader import FLASH_MONSTER_IDLE, FLASH_MONSTER_WALKING
+from scp.sprites import AnimationState, Sprite
 from scp.sprites import Layer, Sprite
 
 SPEED = 6  # pixels per frame while the flashlight is on
@@ -14,10 +16,11 @@ HIT_FRAMES = 6  # how long the monster flashes red when shot
 REVEAL_FRAMES = 90  # how long a flashed lurker stays visible (1.5 s)
 NOISE_RANGE = 400  # pixels at which a lurker can be heard
 SIZE = 56
+ANIMATION_DELAY = 8
 
-BODY_COLOUR = (150, 140, 130)
+BODY_COLOUR = (20, 20, 20)
 HIT_COLOUR = (200, 50, 40)
-EYE_COLOUR = (20, 10, 10)
+EYE_COLOUR = (255, 255, 255)
 
 
 def draw_monster(body_colour):
@@ -47,10 +50,19 @@ class FlashMonster(Sprite):
         self.target = target
         self.solid_rects = solid_rects
         self.health = HEALTH
-        self.hitbox = pg.Rect(0, 0, 48, 48)
+        self.hitbox = pg.Rect(0, 0, 96, 96)
         self.hitbox.center = self.rect.center
         self.pos = pg.Vector2(self.rect.center)
-        self.normal_surface = self.surface
+        self.normal_surface = FLASH_MONSTER_IDLE[0]
+        self.animations = {
+            AnimationState.idle: FLASH_MONSTER_IDLE,
+            AnimationState.walking: FLASH_MONSTER_WALKING,
+        }
+        self.set_animation(
+            AnimationState.idle,
+            FLASH_MONSTER_IDLE,
+            loop=True,
+        )
         self.hit_surface = draw_monster(HIT_COLOUR)
         self.hit_timer = 0
         self.cooldown = 0
@@ -59,16 +71,27 @@ class FlashMonster(Sprite):
     def create(cls, position, groups, target, solid_rects):
         return cls.create_from_surface(
             groups=groups,
-            surface=draw_monster(BODY_COLOUR),
+            surface=FLASH_MONSTER_IDLE[0],
             position=position,
             target=target,
             solid_rects=solid_rects,
         )
 
     def update(self):
+        if self.hit_timer == 0:
+            if self.target.flash_on:
+                self._set_state(AnimationState.walking)
+            else:
+                self._set_state(AnimationState.idle)
+
+            self.animate()
+            self.normal_surface = self.surface
+
         if self.target.flash_on:
             self._chase()
+
         self._attack()
+
         if self.hit_timer > 0:
             self.hit_timer -= 1
             if self.hit_timer == 0:
@@ -82,6 +105,14 @@ class FlashMonster(Sprite):
             return
         self.hit_timer = HIT_FRAMES
         self._show(self.hit_surface)
+
+    def _set_state(self, state):
+        if state != self.animation_state:
+            self.set_animation(
+                state,
+                self.animations[state],
+                loop=True,
+            )
 
     def _show(self, surface):
         self.surface = surface
