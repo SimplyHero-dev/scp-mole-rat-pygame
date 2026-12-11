@@ -45,7 +45,7 @@ class Player(Sprite):
         self.animations = animations
         self.speed = speed
         self.ammo = 210
-        self.health = 10
+        self.health = 3  # hits from flash monsters before dying
         self.aim_angle = 0
         self.flash_on = False
         self.cards = set()

@@ -109,6 +109,8 @@ class GameMenu(GameLoop):
 
         while self.state == GameState.main_menu:
             self.handle_events()
+            if self.state != GameState.main_menu:
+                break
             self.screen.blit(background, (0, 0))
             self._draw(title_font, item_font)
             self.game.display.present()
@@ -150,11 +152,27 @@ class GameMenu(GameLoop):
     def _activate(self, item):
         """Do what the chosen menu item says."""
         if item == "Start":
+            self._fade_out()
+            self.game.game_playing.fade_alpha = 255
             self.set_state(GameState.game_playing)
         elif item == "Fullscreen":
             self.game.display.toggle_fullscreen()
         elif item == "Quit":
             self.set_state(GameState.quitting)
+            
+    def _fade_out(self, frames=30):
+        """Fade the current screen to black."""
+        clock = pg.time.Clock()
+        snapshot = self.screen.copy()
+        black = pg.Surface(self.screen.get_size())
+
+        for i in range(1, frames + 1):
+            pg.event.pump()  # keeps the window responsive
+            black.set_alpha(255 * i // frames)
+            self.screen.blit(snapshot, (0, 0))
+            self.screen.blit(black, (0, 0))
+            self.game.display.present()
+            clock.tick(DESIRED_FPS)
 
 
 class GamePause(GameLoop):
@@ -219,10 +237,11 @@ class GamePlaying(GameLoop):
     darkness: Darkness
     interactables: pg.sprite.Group
     lurkers: pg.sprite.Group
-    darkness_enabled: bool = False
+    darkness_enabled: bool = True
     message: str = ""
     message_timer: int = 0
     scare_timer: int = 0
+    fade_alpha: int = 0
     show_lurkers: bool = False
 
     @property
@@ -241,10 +260,15 @@ class GamePlaying(GameLoop):
                 self._draw_jumpscare()
                 self.game.display.present()
                 clock.tick(DESIRED_FPS)
+                if self.scare_timer == 0:
+                    self._die()
                 continue
 
             health = self.player.health
             self.layers.update()
+            if self.player.health <= 0:
+                self._die()
+                continue
             if self.player.health < health:
                 self.show_message(
                     f"Something hit you! Health: {self.player.health}", 90
@@ -278,16 +302,26 @@ class GamePlaying(GameLoop):
                 text = font.render(self.message, True, (230, 230, 230))
                 self.screen.blit(text, (20, self.screen.get_height() - 40))
             self.game.display.present()
+            if self.fade_alpha > 0:
+                black = pg.Surface(self.screen.get_size())
+                black.set_alpha(self.fade_alpha)
+                self.screen.blit(black, (0, 0))
+                self.fade_alpha = max(0, self.fade_alpha - 8)
             pg.display.set_caption(f"FPS {round(clock.get_fps())}")
             clock.tick(DESIRED_FPS)
 
     def _check_lurkers(self):
-        """Start a jumpscare if the player walks into an invisible monster."""
+        """Kill the player with a jumpscare if they walk into a lurker."""
         for lurker in self.lurkers:
             if lurker.hitbox.colliderect(self.player.hitbox):
-                lurker.kill()  # one scare per monster
+                self.player.health = 0  # dies when the jumpscare ends
                 self.scare_timer = SCARE_FRAMES
                 return
+
+    def _die(self):
+        """Throw away this run and go back to the main menu."""
+        self.game.new_game()
+        self.set_state(GameState.main_menu)
 
     def _draw_noise(self, font):
         """Placeholder for sound: text that gets brighter the closer you are."""

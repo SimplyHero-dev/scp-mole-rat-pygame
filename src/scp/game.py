@@ -107,7 +107,6 @@ class ScpGame:
 
         # imported here due to loading needing the display to exist.
         from scp.asset_loader import (
-            PLAYER_WALKING,
             load_all_animations,
             load_all_images,
             load_all_sounds,
@@ -125,10 +124,16 @@ class ScpGame:
 
         self.set_state(GameState.initialized)
         self.game_menu = GameMenu(game=self)
+        self.game_pause = GamePause(game=self)
+        self.new_game()
+
+    def new_game(self):
+        """Set up a fresh run: player, monsters, doors and keycards."""
+        from scp.asset_loader import PLAYER_WALKING
 
         layers = pg.sprite.LayeredUpdates()
         bullets = pg.sprite.Group()
-        solid_rects = self.walls
+        solid_rects = list(self.walls)  # copy, since doors add to it
         enemies = pg.sprite.Group()
         factory = SpriteFactory(
             layers=layers,
@@ -161,7 +166,7 @@ class ScpGame:
             factory.create_flash_monster(position, player)
 
         lurkers = pg.sprite.Group()
-        for position in get_lurker_spawns(16, monster_spawns, player.hitbox.center):
+        for position in get_lurker_spawns(5, monster_spawns, player.hitbox.center):
             factory.create_lurking_monster(position, player, lurkers)
 
         interactables = pg.sprite.Group()
@@ -188,8 +193,6 @@ class ScpGame:
             interactables=interactables,
             lurkers=lurkers,
         )
-
-        self.game_pause = GamePause(game=self)
 
     def start_game(self):
         self.assert_state_is(GameState.initialized)
