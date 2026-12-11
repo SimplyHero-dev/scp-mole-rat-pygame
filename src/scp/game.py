@@ -6,7 +6,7 @@ from scp.camera import Camera
 from scp.display import Display
 from scp.doors import Door, LockedDoor
 from scp.factory import SpriteFactory
-from scp.game_loop import GameLoop, GameMenu, GamePause, GamePlaying, GameEnding
+from scp.game_loop import GameLoop, GameMenu, GamePause, GamePlaying, GameEnding, GameIntro
 from scp.grid import TILE_HEIGHT, TILE_WIDTH, TILES_X, TILES_Y
 from scp.keycards import CardId, Keycard
 from scp.level import (
@@ -50,10 +50,12 @@ class ScpGame:
     screen_rect: pg.Rect
     fullscreen: bool
     state: GameState
+    intro_seen: bool = False
     game_menu: GameLoop = field(init=False, default=None)
     game_playing: GameLoop = field(init=False, default=None)
     game_pause: GameLoop = field(init=False, default=None)
     game_ending: GameLoop = field(init=False, default=None)
+    game_intro: GameLoop = field(init=False, default=None)
 
     @classmethod
     def create(cls, fullscreen=False):
@@ -127,6 +129,7 @@ class ScpGame:
         self.game_menu = GameMenu(game=self)
         self.game_pause = GamePause(game=self)
         self.game_ending = GameEnding(game=self)
+        self.game_intro = GameIntro(game=self)
         self.new_game()
 
     def new_game(self):
@@ -205,6 +208,8 @@ class ScpGame:
         while self.state != GameState.quitting:
             if self.state == GameState.main_menu:
                 self.game_menu.loop()
+            elif self.state == GameState.intro:
+                self.game_intro.loop()
             elif self.state == GameState.game_playing:
                 self.game_playing.loop()
             elif self.state == GameState.paused:

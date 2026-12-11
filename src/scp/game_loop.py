@@ -157,7 +157,11 @@ class GameMenu(GameLoop):
         if item == "Start":
             self._fade_out()
             self.game.game_playing.fade_alpha = 255
-            self.set_state(GameState.game_playing)
+            if not self.game.intro_seen:
+                self.game.intro_seen = True
+                self.set_state(GameState.intro)
+            else:
+                self.set_state(GameState.game_playing)
         elif item == "Fullscreen":
             self.game.display.toggle_fullscreen()
         elif item == "Quit":
@@ -177,6 +181,84 @@ class GameMenu(GameLoop):
             self.game.display.present()
             clock.tick(DESIRED_FPS)
 
+class GameIntro(GameLoop):
+    """One-time briefing shown when the game is first launched."""
+
+    def loop(self):
+        clock = pg.time.Clock()
+        title_font = pg.font.Font(None, 64)
+        body_font = pg.font.Font(None, 36)
+        hint_font = pg.font.Font(None, 28)
+
+        # Placeholder text – replace with your real briefing later
+        lines = [
+            "MTF BRIEFING - OPERATION MOLE RAT",
+            "",
+            "You have been deployed to investigate",
+            "anomalous activity at a remote site.",
+            "",
+            "Your team has gone silent.",
+            "Locate the remaining operatives",
+            "and determine the nature of the threat.",
+            "",
+            "Secure. Contain. Protect.",
+        ]
+
+        while self.state == GameState.intro:
+            self.handle_events()
+            if self.state != GameState.intro:
+                break
+
+            self.screen.fill((10, 12, 14))
+
+            # Title
+            title = title_font.render("SCP: MOLE RAT", True, SELECTED_COLOUR)
+            self.screen.blit(
+                title,
+                title.get_rect(center=(self.screen.get_width() // 2, 120)),
+            )
+
+            # Body text
+            y = 220
+            for line in lines:
+                text = body_font.render(line, True, TEXT_COLOUR)
+                self.screen.blit(
+                    text,
+                    text.get_rect(center=(self.screen.get_width() // 2, y)),
+                )
+                y += 42
+
+            # Continue hint
+            hint = hint_font.render("Press Enter or Space to continue", True, (140, 140, 140))
+            self.screen.blit(
+                hint,
+                hint.get_rect(center=(self.screen.get_width() // 2, self.screen.get_height() - 80)),
+            )
+
+            self.game.display.present()
+            clock.tick(DESIRED_FPS)
+
+    def on_escape(self):
+        self.set_state(GameState.game_playing)
+
+    def handle_event(self, event):
+        if event.type == pg.KEYDOWN and event.key in (pg.K_RETURN, pg.K_SPACE, pg.K_ESCAPE):
+            self._fade_out()
+            self.set_state(GameState.game_playing)
+
+    def _fade_out(self, frames=30):
+        """Fade the current screen to black."""
+        clock = pg.time.Clock()
+        snapshot = self.screen.copy()
+        black = pg.Surface(self.screen.get_size())
+
+        for i in range(1, frames + 1):
+            pg.event.pump()  # keeps the window responsive
+            black.set_alpha(255 * i // frames)
+            self.screen.blit(snapshot, (0, 0))
+            self.screen.blit(black, (0, 0))
+            self.game.display.present()
+            clock.tick(DESIRED_FPS)
 
 class GamePause(GameLoop):
     """The pause menu, drawn over a dimmed copy of the last game frame."""

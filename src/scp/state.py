@@ -10,6 +10,7 @@ class GameState(enum.Enum):
     paused = "game_pause"
     main_menu = "main_menu"
     game_ending = "game_ended"
+    intro = "intro"
     quitting = "quitting"
 
 
