@@ -2,6 +2,7 @@ import math
 
 import pygame as pg
 
+from scp.asset_loader import SOUNDS
 from scp.sprites import AnimationState, Sprite
 
 ART_ANGLE = 90
@@ -11,6 +12,7 @@ FLASH_FRAMES = 12
 FLASH_RANGE = 540
 FLASH_HALF_ANGLE = 44
 FLASH_OFFSET = (64, 25)  # pixels (forward, right) from the center to the gun.
+SHOOT_VOLUME = 0.6
 
 
 class Player(Sprite):
@@ -115,6 +117,8 @@ class Player(Sprite):
     def shoot(self):
         if self.ammo > 0:
             self.ammo -= 1
+            SOUNDS["shoot"].set_volume(SHOOT_VOLUME)
+            SOUNDS["shoot"].play()
             direction = pg.Vector2(1, 0).rotate(-self.aim_angle)
             gun_offset = pg.Vector2(0, 26).rotate(-self.aim_angle)
             muzzle = (

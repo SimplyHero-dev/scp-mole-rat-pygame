@@ -2,6 +2,7 @@ from dataclasses import dataclass, field
 
 import pygame as pg
 
+from scp.audio import Soundscape
 from scp.camera import Camera
 from scp.display import Display
 from scp.doors import Door, LockedDoor
@@ -306,6 +307,7 @@ class ScpGame:
             darkness=Darkness(self.screen_rect.size, create_lights()),
             interactables=interactables,
             lurkers=lurkers,
+            soundscape=Soundscape(player, lurkers),
         )
 
     def start_game(self):

@@ -19,9 +19,14 @@ def import_sound(asset_name: str):
         return pg.mixer.Sound(resource)
 
 
-channels = {
-    "score": None,
+SOUND_FILES = {
+    "ambient": "ambient.wav",
+    "lurker_1": "lurker_1.wav",
+    "jumpscare": "jumpscare.wav",
+    "shoot": "shoot.wav",
 }
+
+SOUNDS = {}
 
 
 def import_spritesheet(asset_name: str, frame_width: int, frame_height: int):
@@ -44,10 +49,13 @@ def import_spritesheet(asset_name: str, frame_width: int, frame_height: int):
 
 
 def load_all_sounds():
-    for channel_id, channel_name in enumerate(channels):
-        channels[channel_name] = pg.mixer.Channel(channel_id)
-        # Configure the volume here
-        channels[channel_name].set_volume(1.0)
+    """Load the sounds. Does nothing if there is no audio device."""
+    if pg.mixer.get_init() is None:
+        return
+    pg.mixer.set_num_channels(16)
+    pg.mixer.set_reserved(8)  # channels 0-7 are for 'Soundscape' only
+    for name, filename in SOUND_FILES.items():
+        SOUNDS[name] = import_sound(filename)
 
 
 SPRITES = {

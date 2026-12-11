@@ -1,10 +1,10 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-import math
 import pygame as pg
 import random
 
+from scp.audio import Soundscape
 from scp.asset_loader import IMAGE_SPRITES
 from scp.camera import Camera
 from scp.level import ROOMS
@@ -322,6 +322,7 @@ class GamePlaying(GameLoop):
     darkness: Darkness
     interactables: pg.sprite.Group
     lurkers: pg.sprite.Group
+    soundscape: Soundscape
     darkness_enabled: bool = True
     message: str = ""
     message_timer: int = 0
@@ -338,6 +339,7 @@ class GamePlaying(GameLoop):
     def loop(self):
         clock = pg.time.Clock()
         font = pg.font.Font(None, 28)
+        self.soundscape.start()
 
         while self.state == GameState.game_playing:
             self.handle_events()
@@ -367,6 +369,7 @@ class GamePlaying(GameLoop):
                 )
             self.camera.follow(self.player.hitbox.center)
             self._check_lurkers()
+            self.soundscape.update()
 
             active = {
                 name
@@ -404,16 +407,23 @@ class GamePlaying(GameLoop):
             pg.display.set_caption(f"FPS {round(clock.get_fps())}")
             clock.tick(DESIRED_FPS)
 
+        if self.state == GameState.paused:
+            self.soundscape.pause()
+        else:
+            self.soundscape.stop()
+
     def _check_lurkers(self):
         """Kill the player with a jumpscare if they walk into a lurker."""
         for lurker in self.lurkers:
             if lurker.hitbox.colliderect(self.player.hitbox):
                 self.player.health = 0  # dies when the jumpscare ends
+                self.soundscape.jumpscare()
                 self.scare_timer = SCARE_FRAMES
                 return
 
     def _die(self):
         """Throw away this run and go back to the main menu."""
+        self.soundscape.stop()
         self._death_screen()
         self.game.new_game()
         self.set_state(GameState.main_menu)
