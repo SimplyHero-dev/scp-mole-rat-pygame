@@ -21,6 +21,7 @@ from scp.level import (
     render_level,
 )
 from scp.lighting import Darkness
+from scp.notes import Note
 from scp.player import Player
 from scp.sprites import AnimationState
 from scp.state import GameState, StateError
@@ -188,6 +189,45 @@ class ScpGame:
 
         Keycard.create(CardId.guard, (6364, 3772), [layers, interactables])
         Keycard.create(CardId.records, (350, 700), [layers, interactables])
+
+        Note.create(
+            "Field Report - Day 1",
+            [
+                "Site appears abandoned.",
+                "No response from previous team.",
+                "Recommend extreme caution.",
+                "",
+                "— Agent M. R.",
+            ],
+            (900, 800),
+            [layers, interactables],
+        )
+
+        Note.create(
+            "Torn Page",
+            [
+                "They were already here.",
+                "The walls move when you",
+                "stop looking.",
+                "",
+                "Do not trust the lights.",
+            ],
+            (1600, 2100),
+            [layers, interactables],
+        )
+
+        Note.create(
+            "Emergency Log",
+            [
+                "Wtf is this place.",
+                "Something is in the walls.",
+                "I can hear it breathing.",
+                "",
+                "If you find this, leave.",
+            ],
+            (4800, 3400),
+            [layers, interactables],
+        )
 
         self.game_playing = GamePlaying(
             game=self,

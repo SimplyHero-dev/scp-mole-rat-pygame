@@ -328,6 +328,8 @@ class GamePlaying(GameLoop):
     scare_timer: int = 0
     fade_alpha: int = 0
     show_lurkers: bool = False
+    note_title: str = ""
+    note_body: list | None = None
 
     @property
     def mouse_position(self):
@@ -391,6 +393,8 @@ class GamePlaying(GameLoop):
                 self.message_timer -= 1
                 text = font.render(self.message, True, (230, 230, 230))
                 self.screen.blit(text, (20, self.screen.get_height() - 40))
+            if self.note_body is not None:
+                self._draw_note()
             self.game.display.present()
             if self.fade_alpha > 0:
                 black = pg.Surface(self.screen.get_size())
@@ -425,6 +429,36 @@ class GamePlaying(GameLoop):
             text.set_alpha(int(60 + 195 * loudness))
             self.screen.blit(text, (20, 20))
 
+    def _draw_note(self):
+        """Full-screen paper overlay for a document."""
+        width, height = self.screen.get_size()
+        overlay = pg.Surface((width, height), pg.SRCALPHA)
+        overlay.fill((0, 0, 0, 180))
+        self.screen.blit(overlay, (0, 0))
+
+        paper_w, paper_h = 700, 480
+        paper = pg.Surface((paper_w, paper_h))
+        paper.fill((230, 220, 190))
+        pg.draw.rect(paper, (60, 50, 30), paper.get_rect(), 3)
+
+        title_font = pg.font.Font(None, 42)
+        body_font = pg.font.Font(None, 32)
+        hint_font = pg.font.Font(None, 26)
+
+        title = title_font.render(self.note_title, True, (30, 25, 15))
+        paper.blit(title, title.get_rect(centerx=paper_w // 2, y=30))
+
+        y = 100
+        for line in self.note_body:
+            text = body_font.render(line, True, (40, 35, 25))
+            paper.blit(text, (50, y))
+            y += 36
+
+        hint = hint_font.render("Press E or Esc to close", True, (90, 80, 60))
+        paper.blit(hint, hint.get_rect(centerx=paper_w // 2, bottom=paper_h - 20))
+
+        self.screen.blit(paper, paper.get_rect(center=(width // 2, height // 2)))
+
     def _draw_jumpscare(self):
         """Placeholder jumpscare: a shaking face that fills the screen."""
         shake = 20 if self.scare_timer % 4 < 2 else -20
@@ -438,9 +472,16 @@ class GamePlaying(GameLoop):
         pg.draw.ellipse(self.screen, (0, 0, 0), (x - 120, y + 80, 240, 280))
 
     def on_escape(self):
+        if self.note_body is not None:
+            self.note_body = None
+            return
         self.set_state(GameState.paused)
 
     def handle_event(self, event):
+        if self.note_body is not None:
+            if event.type == pg.KEYDOWN and event.key in (pg.K_e, pg.K_ESCAPE, pg.K_RETURN, pg.K_SPACE):
+                self.note_body = None
+            return
         if event.type == pg.KEYDOWN:
             if event.key == pg.K_SPACE:
                 self.player.shoot()
@@ -461,9 +502,14 @@ class GamePlaying(GameLoop):
         nearby = [d for d in self.interactables if d.distance_to(pos) <= REACH]
         if nearby:
             target = min(nearby, key=lambda d: d.distance_to(pos))
-            message = target.interact(self.player)
-            if message:
-                self.show_message(message)
+            result = target.interact(self.player)
+
+            if isinstance(result, tuple) and result[0] == "NOTE":
+                _, title, body = result
+                self.note_title = title
+                self.note_body = body
+            elif result:
+                self.show_message(result)
 
     def show_message(self, text, frames=180):
         self.message = text
