@@ -193,13 +193,14 @@ class ScpGame:
         Keycard.create(CardId.records, (350, 700), [layers, interactables])
 
         Note.create(
-            "Field Report - Day 1",
+            "Emergency log",
             [
-                "Site appears abandoned.",
-                "No response from previous team.",
-                "Recommend extreme caution.",
+                "DO NOT use any form of light source",
+                "They will hunt you",
+                "I don't know where any other member is,",
+                "but i am not staying here",
                 "",
-                "— Agent M. R.",
+                "— Operator Thillainathan",
             ],
             (900, 800),
             [layers, interactables],
@@ -208,26 +209,92 @@ class ScpGame:
         Note.create(
             "Torn Page",
             [
-                "They were already here.",
-                "The walls move when you",
-                "stop looking.",
+                "this place is getting weirder every day",
                 "",
-                "Do not trust the lights.",
+                "I keep seeing things, but the doctor says its just a side effect of chemo",
             ],
             (1600, 2100),
             [layers, interactables],
         )
 
         Note.create(
-            "Emergency Log",
+            "11/12/2026",
             [
-                "Wtf is this place.",
-                "Something is in the walls.",
-                "I can hear it breathing.",
+                "I am gonna try getting to the main entrance",
+                "The monsters seem to only move if you use your flashlight",
+                "Lord have mercy",
                 "",
-                "If you find this, leave.",
+                "— Operator Aasgaard",
             ],
             (4800, 3400),
+            [layers, interactables],
+        )
+
+        Note.create(
+            "Patient Journal - Room 04",
+            [
+                "14 October",
+                "",
+                "The doctor says the headaches",
+                "are probably caused by stress.",
+                "I have been sleeping poorly.",
+                "There is a constant noise in",
+                "the ventilation above my bed.",
+                "",
+            ],
+            (450, 850),
+            [layers, interactables],
+        )
+
+        Note.create(
+            "Personal Note - Dr. Williams",
+            [
+                "The staff are exhausted, and",
+                "management refuses to hire more.",
+                "I am not sure if the government even cares about this hospital anymore",
+                "",
+                "Three patients have described",
+                "the same dream this week.",
+                "Probably a coincidence.",
+                "",
+                "I should get some sleep.",
+                "I don't get paid enough for this anyway",
+            ],
+            (500, 1880),
+            [layers, interactables],
+        )
+
+        Note.create(
+            "Field Report - Day 1",
+            [
+                "Site assessment: Incomplete.",
+                "",
+                "The hospital appears abandoned.",
+                "Humans have not been here for a long time,",
+                "but several rooms show signs of",
+                "recent occupancy.",
+                "",
+                "We will try turning on the main power",
+                "",
+                "— MTF Xi-13 unit 2",
+            ],
+            (400, 350),
+            [layers, interactables],
+        )
+
+        Note.create(
+            "Final Log - Operative Thillainathan",
+            [
+                "It's inside me now.",
+                "My skin burns.",
+                "",
+                "I tried opening the main entrance, its locked.",
+                "Im fucked.",
+                "",
+                "God help me.",
+                "I hear the screams of children",
+            ],
+            (6200, 2000),
             [layers, interactables],
         )
 
