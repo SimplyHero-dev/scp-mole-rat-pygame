@@ -293,6 +293,246 @@ def draw_bed(surface, bed):
     weather(surface, bed, rng)
 
 
+# Hospital prop colours
+PROP_OUTLINE = (35, 35, 35)
+METAL_COLOUR = (85, 91, 91)
+METAL_LIGHT = (125, 130, 125)
+CABINET_COLOUR = (100, 105, 101)
+WOOD_COLOUR = (78, 65, 51)
+SCREEN_COLOUR = (35, 55, 58)
+WHEEL_COLOUR = (30, 30, 30)
+
+
+def _draw_prop_shape(surface, kind, rect):
+    """Draw a decorative hospital prop.
+
+    These props are purely visual and have no collision.
+    """
+    # Subtle shadow
+    shadow = rect.move(5, 5)
+    pg.draw.rect(surface, (25, 25, 25), shadow)
+
+    if kind == "cabinet":
+        pg.draw.rect(surface, CABINET_COLOUR, rect)
+        pg.draw.rect(surface, PROP_OUTLINE, rect, 4)
+        pg.draw.line(
+            surface, PROP_OUTLINE,
+            (rect.centerx, rect.top),
+            (rect.centerx, rect.bottom), 3
+        )
+        pg.draw.circle(surface, METAL_LIGHT, (rect.centerx - 7, rect.centery), 3)
+        pg.draw.circle(surface, METAL_LIGHT, (rect.centerx + 7, rect.centery), 3)
+
+    elif kind == "desk":
+        pg.draw.rect(surface, WOOD_COLOUR, rect)
+        pg.draw.rect(surface, PROP_OUTLINE, rect, 4)
+        pg.draw.line(
+            surface, (110, 95, 75),
+            (rect.left + 8, rect.centery),
+            (rect.right - 8, rect.centery), 3
+        )
+
+    elif kind == "computer":
+        pg.draw.rect(surface, METAL_COLOUR, rect)
+        pg.draw.rect(surface, PROP_OUTLINE, rect, 3)
+
+        screen = rect.inflate(-8, -8)
+        pg.draw.rect(surface, SCREEN_COLOUR, screen)
+        pg.draw.rect(surface, METAL_LIGHT, screen, 2)
+
+    elif kind == "chair":
+        pg.draw.rect(surface, (65, 70, 72), rect)
+        pg.draw.rect(surface, PROP_OUTLINE, rect, 3)
+
+        back = pg.Rect(rect.left, rect.top, rect.width, max(5, rect.height // 4))
+        pg.draw.rect(surface, METAL_LIGHT, back)
+
+    elif kind == "cart":
+        pg.draw.rect(surface, METAL_COLOUR, rect)
+        pg.draw.rect(surface, PROP_OUTLINE, rect, 3)
+
+        pg.draw.line(
+            surface, METAL_LIGHT,
+            (rect.left + 5, rect.centery),
+            (rect.right - 5, rect.centery), 3
+        )
+
+        for pos in [
+            (rect.left + 5, rect.top + 5),
+            (rect.right - 5, rect.top + 5),
+            (rect.left + 5, rect.bottom - 5),
+            (rect.right - 5, rect.bottom - 5),
+        ]:
+            pg.draw.circle(surface, WHEEL_COLOUR, pos, 4)
+
+    elif kind == "bin":
+        pg.draw.rect(surface, (65, 75, 72), rect)
+        pg.draw.rect(surface, PROP_OUTLINE, rect, 3)
+        pg.draw.rect(
+            surface, METAL_LIGHT,
+            (rect.left - 2, rect.top, rect.width + 4, 5)
+        )
+
+    elif kind == "iv":
+        # IV stand
+        cx = rect.centerx
+        pg.draw.line(
+            surface, METAL_LIGHT,
+            (cx, rect.top), (cx, rect.bottom - 8), 3
+        )
+        pg.draw.line(
+            surface, METAL_LIGHT,
+            (cx - 12, rect.top + 8), (cx + 12, rect.top + 8), 3
+        )
+        pg.draw.rect(
+            surface, (100, 130, 140),
+            (cx - 6, rect.top + 12, 12, 18)
+        )
+        pg.draw.circle(
+            surface, PROP_OUTLINE,
+            (cx, rect.bottom - 5), 7
+        )
+
+    elif kind == "bench":
+        pg.draw.rect(surface, WOOD_COLOUR, rect)
+        pg.draw.rect(surface, PROP_OUTLINE, rect, 3)
+
+        pg.draw.line(
+            surface, (115, 95, 72),
+            (rect.left, rect.centery),
+            (rect.right, rect.centery), 3
+        )
+
+    elif kind == "plant":
+        pg.draw.rect(surface, (95, 65, 45), rect)
+        pg.draw.rect(surface, PROP_OUTLINE, rect, 3)
+
+        cx, cy = rect.center
+        for dx, dy in [(0, -8), (-9, 0), (9, 0), (0, 8)]:
+            pg.draw.circle(
+                surface, (48, 75, 49),
+                (cx + dx, cy + dy), 8
+            )
+
+    elif kind == "stretcher":
+        pg.draw.rect(surface, METAL_COLOUR, rect)
+        pg.draw.rect(surface, PROP_OUTLINE, rect, 3)
+
+        mattress = rect.inflate(-8, -8)
+        pg.draw.rect(surface, (110, 110, 100), mattress)
+
+        for px in [rect.left + 8, rect.right - 8]:
+            pg.draw.circle(
+                surface, WHEEL_COLOUR,
+                (px, rect.bottom - 3), 5
+            )
+
+def draw_prop(surface, kind, x, y, rng=None):
+    """Draw a decorative prop with weathering."""
+    if rng is None:
+        rng = random.Random(1)
+
+    width, height = PROP_SIZES[kind]
+
+    prop_surface = pg.Surface((width + 5, height + 5), pg.SRCALPHA)
+    rect = pg.Rect(0, 0, width, height)
+
+    _draw_prop_shape(prop_surface, kind, rect)
+
+    weather(
+        prop_surface,
+        rect,
+        rng,
+        density=0.5,
+        strength=18,
+    )
+
+    surface.blit(prop_surface, (x, y))
+
+PROP_SIZES = {
+    "cabinet": (65, 55),
+    "desk": (180, 60),
+    "computer": (40, 30),
+    "chair": (40, 45),
+    "cart": (65, 45),
+    "bin": (30, 35),
+    "iv": (30, 65),
+    "bench": (180, 45),
+    "plant": (55, 55),
+    "stretcher": (65, 125),
+}
+
+def create_environment_props():
+    """Return decorative hospital props as (type, x, y)."""
+    return [
+        # North hall
+        ("desk", 100, 70),
+        ("computer", 150, 80),
+        ("chair", 400, 90),
+        ("bench", 750, 70),
+        ("cabinet", 1100, 70),
+        ("bin", 1650, 500),
+        ("plant", 1450, 480),
+
+        # Upper patient rooms
+        ("cabinet", 45, 680),
+        ("iv", 350, 680),
+        ("chair", 520, 1080),
+
+        ("cabinet", 650, 680),
+        ("iv", 950, 680),
+        ("bin", 1120, 1100),
+
+        ("cabinet", 1250, 680),
+        ("iv", 1550, 680),
+        ("chair", 1720, 1080),
+
+        # Western rooms
+        ("cabinet", 45, 1850),
+        ("cabinet", 145, 1850),
+        ("cabinet", 245, 1850),
+        ("stretcher", 50, 2050),
+        ("desk", 345, 1850),
+        ("computer", 385, 1850),
+        ("chair", 420, 1950),
+
+        ("cabinet", 45, 2450),
+        ("cabinet", 145, 2450),
+        ("cart", 430, 2500),
+
+        ("cabinet", 45, 3050),
+        ("cabinet", 145, 3050),
+        ("cabinet", 245, 3050),
+
+        ("cabinet", 45, 3650),
+        ("stretcher", 420, 3950),
+
+        # Courtyard perimeter
+        ("bench", 1100, 2050),
+        ("plant", 1850, 2100),
+        ("bench", 1100, 2900),
+        ("plant", 1850, 2850),
+
+        # Eastern hospital wing
+        ("bench", 4350, 3200),
+        ("cabinet", 4500, 4400),
+        ("cart", 6100, 3250),
+        ("stretcher", 6100, 4200),
+        ("bin", 4300, 4400),
+
+        # Eastern room
+        ("desk", 6350, 3700),
+        ("computer", 6400, 3710),
+        ("cabinet", 6900, 3900),
+    ]
+
+def create_environment_prop_rects():
+    """Return collision rectangles for environment props."""
+    return [
+        pg.Rect(x, y, *PROP_SIZES[kind])
+        for kind, x, y in create_environment_props()
+    ]
+
 def create_bed(x, y, length=160, width=296):
     return pg.Rect(x, y, length, width)
 
@@ -342,9 +582,14 @@ def render_level(size, walls):
         colour = tuple(c + shade for c in BACKGROUND_COLOUR)
         pg.draw.rect(surface, colour, (x, y, w, h))
 
-    for wall in walls:
+    for wall in create_walls():
         pg.draw.rect(surface, WALL_COLOUR, wall)
     for bed in create_props():
         draw_bed(surface, bed)
+
+    prop_rng = random.Random(2)
+
+    for kind, x, y in create_environment_props():
+        draw_prop(surface, kind, x, y, prop_rng)
 
     return surface

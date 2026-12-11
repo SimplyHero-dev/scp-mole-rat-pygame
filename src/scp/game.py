@@ -12,6 +12,8 @@ from scp.keycards import CardId, Keycard
 from scp.level import (
     MAIN_ENTRANCE,
     WORLD_RECT,
+    create_environment_props,
+    create_environment_prop_rects,
     create_doors,
     create_lights,
     create_props,
@@ -120,7 +122,7 @@ class ScpGame:
         load_all_sounds()
         load_all_animations()
 
-        self.walls = create_walls() + create_props()
+        self.walls = create_walls() + create_props() + create_environment_prop_rects()
         self.level_surface = render_level(
             WORLD_RECT.size,
             self.walls,
