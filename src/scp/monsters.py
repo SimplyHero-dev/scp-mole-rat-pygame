@@ -2,7 +2,7 @@ import math
 
 import pygame as pg
 
-from scp.asset_loader import FLASH_MONSTER_IDLE, FLASH_MONSTER_WALKING, FLASH_MONSTER_HIT
+from scp.asset_loader import FLASH_MONSTER_IDLE, FLASH_MONSTER_WALKING, FLASH_MONSTER_HIT, FLASH_MONSTER_ATTACK
 from scp.sprites import AnimationState, Sprite
 from scp.sprites import Layer, Sprite
 
@@ -43,6 +43,7 @@ class FlashMonster(Sprite):
             AnimationState.idle: FLASH_MONSTER_IDLE,
             AnimationState.walking: FLASH_MONSTER_WALKING,
             AnimationState.hit: FLASH_MONSTER_HIT,
+            AnimationState.attack: FLASH_MONSTER_ATTACK,
         }
         self.set_animation(
             AnimationState.idle,
@@ -61,37 +62,33 @@ class FlashMonster(Sprite):
             target=target,
             solid_rects=solid_rects,
         )
-
+    
     def update(self):
-
         if self.animation_state == AnimationState.hit:
-            self.animate()
+            self.animate()  # stunned until the hit animation is over
+            if self.animation_state != AnimationState.stopped:
+                return
 
-            if self.animation_state == AnimationState.stopped:
-                self._set_state(
-                    AnimationState.walking if self.target.flash_on
-                    else AnimationState.idle
-                )
+        if self.target.flash_on:
+            self._chase()
+        self._attack()
 
-            return
-        if self.hit_timer == 0:
+        if self.animation_state == AnimationState.attack:
+            self.animate()  # let the attack finish before switching
+            finished = self.animation_state == AnimationState.stopped
+            if finished:
+                self.target.health = max(0, self.target.health - ATTACK_DAMAGE)
+        else:
             if self.target.flash_on:
                 self._set_state(AnimationState.walking)
             else:
                 self._set_state(AnimationState.idle)
-
             self.animate()
-            self.normal_surface = self.surface
 
-        if self.target.flash_on:
-            self._chase()
-
-        self._attack()
-
-        if self.hit_timer > 0:
-            self.hit_timer -= 1
-            if self.hit_timer == 0:
-                self._show(self.normal_surface)
+    def set_animation(self, state, source, source_flipped=None, loop=False):
+        """Switch animation, playing the attack faster than the others."""
+        self.animation_speed = 3 if state == AnimationState.attack else 6
+        super().set_animation(state, source, source_flipped, loop)
 
     def hit(self):
         """Take one bullet. It does more damage while the flashlight is on."""
@@ -157,7 +154,11 @@ class FlashMonster(Sprite):
         if self.cooldown > 0:
             self.cooldown -= 1
         elif self.hitbox.colliderect(self.target.hitbox.inflate(8, 8)):
-            self.target.health = max(0, self.target.health - ATTACK_DAMAGE)
+            self.set_animation(
+                AnimationState.attack,
+                self.animations[AnimationState.attack],
+                loop=False,
+            )
             self.cooldown = ATTACK_COOLDOWN
 
 

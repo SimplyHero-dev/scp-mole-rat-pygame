@@ -72,6 +72,7 @@ PLAYER_WALKING = []
 FLASH_MONSTER_IDLE = []
 FLASH_MONSTER_WALKING = []
 FLASH_MONSTER_HIT = []
+FLASH_MONSTER_ATTACK = []
 
 
 def load_all_animations():
@@ -110,5 +111,15 @@ def load_all_animations():
         frame_width=128,
         frame_height=128,
     )[15:20])
+
+    FLASH_MONSTER_ATTACK.clear()
+    FLASH_MONSTER_ATTACK.extend(
+        pg.transform.scale_by(frame, FLASH_MONSTER_SCALE)
+        for frame in import_spritesheet(
+        "Attack_5.png",
+        frame_width=128,
+        frame_height=128,
+    )[42:56])
+
 
     # ___FLIPPED = [pygame.transform.flip(frame, True, False) for frame in ___]
