@@ -103,8 +103,9 @@ class GameMenu(GameLoop):
     def loop(self):
         """Run the menu until the state is no longer 'GameState.main_menu'."""
         clock = pg.time.Clock()
+        backdrop = IMAGE_SPRITES[(False, False, "backdrop")]
         background = create_surface(self.game.screen_rect.size)
-        background.blit(IMAGE_SPRITES[(False, False, "backdrop")], (0, 0))
+        background.blit(pg.transform.scale(backdrop, self.game.screen_rect.size), (0, 0))
         title_font = pg.font.Font(None, 120)
         item_font = pg.font.Font(None, 64)
         self.selected = 0

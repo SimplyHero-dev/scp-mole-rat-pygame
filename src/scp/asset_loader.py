@@ -51,7 +51,7 @@ def load_all_sounds():
 
 
 SPRITES = {
-    "backdrop": "grass_background.png",
+    "backdrop": "main_menu_background.png",
     "blank": "blank.png",
     "player": "player.png",
 }
