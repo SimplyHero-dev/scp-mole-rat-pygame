@@ -271,6 +271,11 @@ class GamePlaying(GameLoop):
             if self.player.health <= 0:
                 self._die()
                 continue
+            # Left the facility through the main entrance
+            from scp.level import MAIN_ENTRANCE
+            if self.player.hitbox.left > MAIN_ENTRANCE.right:
+                self.set_state(GameState.game_ending)
+                continue
             if self.player.health < health:
                 self.show_message(
                     f"Something hit you! Health: {self.player.health}", 90
@@ -423,3 +428,37 @@ class GamePlaying(GameLoop):
                 self.game.display.present()
                 clock.tick(DESIRED_FPS)
             pg.event.clear(pg.KEYDOWN)  # so earlier key presses don't hit the menu
+
+class GameEnding(GameLoop):
+    """Simple ending screen shown after leaving through the main entrance."""
+
+    def loop(self):
+        """Show a plain ending screen until the player leaves it."""
+        clock = pg.time.Clock()
+        font = pg.font.Font(None, 72)
+        small = pg.font.Font(None, 36)
+
+        while self.state == GameState.game_ending:
+            self.handle_events()
+            if self.state != GameState.game_ending:
+                break
+
+            self.screen.fill((0, 0, 0))
+            text = font.render("You escaped.", True, SELECTED_COLOUR)
+            hint = small.render("Press Enter or Escape", True, TEXT_COLOUR)
+            self.screen.blit(
+                text, text.get_rect(center=(self.screen.get_width() // 2, self.screen.get_height() // 2 - 40))
+            )
+            self.screen.blit(
+                hint, hint.get_rect(center=(self.screen.get_width() // 2, self.screen.get_height() // 2 + 40))
+            )
+            self.game.display.present()
+            clock.tick(DESIRED_FPS)
+
+    def on_escape(self):
+        self.set_state(GameState.main_menu)
+
+    def handle_event(self, event):
+        if event.type == pg.KEYDOWN and event.key in (pg.K_RETURN, pg.K_SPACE, pg.K_ESCAPE):
+            self.game.new_game()
+            self.set_state(GameState.main_menu)

@@ -6,7 +6,7 @@ from scp.camera import Camera
 from scp.display import Display
 from scp.doors import Door, LockedDoor
 from scp.factory import SpriteFactory
-from scp.game_loop import GameLoop, GameMenu, GamePause, GamePlaying
+from scp.game_loop import GameLoop, GameMenu, GamePause, GamePlaying, GameEnding
 from scp.grid import TILE_HEIGHT, TILE_WIDTH, TILES_X, TILES_Y
 from scp.keycards import CardId, Keycard
 from scp.level import (
@@ -53,6 +53,7 @@ class ScpGame:
     game_menu: GameLoop = field(init=False, default=None)
     game_playing: GameLoop = field(init=False, default=None)
     game_pause: GameLoop = field(init=False, default=None)
+    game_ending: GameLoop = field(init=False, default=None)
 
     @classmethod
     def create(cls, fullscreen=False):
@@ -125,6 +126,7 @@ class ScpGame:
         self.set_state(GameState.initialized)
         self.game_menu = GameMenu(game=self)
         self.game_pause = GamePause(game=self)
+        self.game_ending = GameEnding(game=self)
         self.new_game()
 
     def new_game(self):
@@ -181,8 +183,8 @@ class ScpGame:
             locked_message="The main entrance is locked.",
         )
 
-        Keycard.create(CardId.guard, (600, 900), [layers, interactables])
-        Keycard.create(CardId.records, (1500, 900), [layers, interactables])
+        Keycard.create(CardId.guard, (6364, 3772), [layers, interactables])
+        Keycard.create(CardId.records, (350, 700), [layers, interactables])
 
         self.game_playing = GamePlaying(
             game=self,
@@ -207,6 +209,8 @@ class ScpGame:
                 self.game_playing.loop()
             elif self.state == GameState.paused:
                 self.game_pause.loop()
+            elif self.state == GameState.game_ending:
+                self.game_ending.loop()
         self.quit()
 
     def quit(self):

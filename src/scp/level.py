@@ -61,16 +61,13 @@ FLASH_MONSTER_SPAWNS = [
     (2600, 2700),
     (3500, 2700),
     (3900, 2900),
-
     # Additional western and central corridors
     (1400, 1500),
     (800, 1500),
     (1400, 3200),
-
     # Additional lower open area
     (2500, 3300),
     (3300, 3400),
-
     # Additional eastern approach
     (4700, 2600),
     (5500, 2700),
