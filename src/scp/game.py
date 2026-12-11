@@ -7,15 +7,21 @@ from scp.camera import Camera
 from scp.display import Display
 from scp.doors import Door, LockedDoor
 from scp.factory import SpriteFactory
-from scp.game_loop import GameLoop, GameMenu, GamePause, GamePlaying, GameEnding, GameIntro
+from scp.game_loop import (
+    GameEnding,
+    GameIntro,
+    GameLoop,
+    GameMenu,
+    GamePause,
+    GamePlaying,
+)
 from scp.grid import TILE_HEIGHT, TILE_WIDTH, TILES_X, TILES_Y
 from scp.keycards import CardId, Keycard
 from scp.level import (
     MAIN_ENTRANCE,
     WORLD_RECT,
-    create_environment_props,
-    create_environment_prop_rects,
     create_doors,
+    create_environment_prop_rects,
     create_lights,
     create_props,
     create_walls,

@@ -4,6 +4,7 @@ import pygame as pg
 
 FLASH_MONSTER_SCALE = 2.5
 
+
 def load(module_path, name):
     ref = importlib.resources.files(module_path) / name
     return importlib.resources.as_file(ref)
@@ -97,37 +98,40 @@ def load_all_animations():
     FLASH_MONSTER_IDLE.extend(
         pg.transform.scale_by(frame, FLASH_MONSTER_SCALE)
         for frame in import_spritesheet(
-        "Idle_4.png",
-        frame_width=128,
-        frame_height=128,
-    )[12:16])
+            "Idle_4.png",
+            frame_width=128,
+            frame_height=128,
+        )[12:16]
+    )
 
     FLASH_MONSTER_WALKING.clear()
     FLASH_MONSTER_WALKING.extend(
         pg.transform.scale_by(frame, FLASH_MONSTER_SCALE)
         for frame in import_spritesheet(
-        "Run.png",
-        frame_width=128,
-        frame_height=128,
-    )[18:24])
+            "Run.png",
+            frame_width=128,
+            frame_height=128,
+        )[18:24]
+    )
 
     FLASH_MONSTER_HIT.clear()
     FLASH_MONSTER_HIT.extend(
         pg.transform.scale_by(frame, FLASH_MONSTER_SCALE)
         for frame in import_spritesheet(
-        "hit_1.png",
-        frame_width=128,
-        frame_height=128,
-    )[15:20])
+            "hit_1.png",
+            frame_width=128,
+            frame_height=128,
+        )[15:20]
+    )
 
     FLASH_MONSTER_ATTACK.clear()
     FLASH_MONSTER_ATTACK.extend(
         pg.transform.scale_by(frame, FLASH_MONSTER_SCALE)
         for frame in import_spritesheet(
-        "Attack_5.png",
-        frame_width=128,
-        frame_height=128,
-    )[42:56])
-
+            "Attack_5.png",
+            frame_width=128,
+            frame_height=128,
+        )[42:56]
+    )
 
     # ___FLIPPED = [pygame.transform.flip(frame, True, False) for frame in ___]

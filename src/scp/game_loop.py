@@ -1,11 +1,11 @@
+import random
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import pygame as pg
-import random
 
-from scp.audio import Soundscape
 from scp.asset_loader import IMAGE_SPRITES
+from scp.audio import Soundscape
 from scp.camera import Camera
 from scp.level import ROOMS
 from scp.lighting import Darkness
@@ -105,7 +105,9 @@ class GameMenu(GameLoop):
         clock = pg.time.Clock()
         backdrop = IMAGE_SPRITES[(False, False, "backdrop")]
         background = create_surface(self.game.screen_rect.size)
-        background.blit(pg.transform.scale(backdrop, self.game.screen_rect.size), (0, 0))
+        background.blit(
+            pg.transform.scale(backdrop, self.game.screen_rect.size), (0, 0)
+        )
         title_font = pg.font.Font(None, 120)
         item_font = pg.font.Font(None, 64)
         self.selected = 0
@@ -166,7 +168,7 @@ class GameMenu(GameLoop):
             self.game.display.toggle_fullscreen()
         elif item == "Quit":
             self.set_state(GameState.quitting)
-            
+
     def _fade_out(self, frames=30):
         """Fade the current screen to black."""
         clock = pg.time.Clock()
@@ -180,6 +182,7 @@ class GameMenu(GameLoop):
             self.screen.blit(black, (0, 0))
             self.game.display.present()
             clock.tick(DESIRED_FPS)
+
 
 class GameIntro(GameLoop):
     """One-time briefing shown when the game is first launched."""
@@ -229,10 +232,14 @@ class GameIntro(GameLoop):
                 y += 42
 
             # Continue hint
-            hint = hint_font.render("Press Enter or Space to continue", True, (140, 140, 140))
+            hint = hint_font.render(
+                "Press Enter or Space to continue", True, (140, 140, 140)
+            )
             self.screen.blit(
                 hint,
-                hint.get_rect(center=(self.screen.get_width() // 2, self.screen.get_height() - 80)),
+                hint.get_rect(
+                    center=(self.screen.get_width() // 2, self.screen.get_height() - 80)
+                ),
             )
 
             self.game.display.present()
@@ -242,7 +249,11 @@ class GameIntro(GameLoop):
         self.set_state(GameState.game_playing)
 
     def handle_event(self, event):
-        if event.type == pg.KEYDOWN and event.key in (pg.K_RETURN, pg.K_SPACE, pg.K_ESCAPE):
+        if event.type == pg.KEYDOWN and event.key in (
+            pg.K_RETURN,
+            pg.K_SPACE,
+            pg.K_ESCAPE,
+        ):
             self._fade_out()
             self.set_state(GameState.game_playing)
 
@@ -259,6 +270,7 @@ class GameIntro(GameLoop):
             self.screen.blit(black, (0, 0))
             self.game.display.present()
             clock.tick(DESIRED_FPS)
+
 
 class GamePause(GameLoop):
     """The pause menu, drawn over a dimmed copy of the last game frame."""
@@ -360,6 +372,7 @@ class GamePlaying(GameLoop):
                 continue
             # Left the facility through the main entrance
             from scp.level import MAIN_ENTRANCE
+
             if self.player.hitbox.left > MAIN_ENTRANCE.right:
                 self.set_state(GameState.game_ending)
                 continue
@@ -489,7 +502,12 @@ class GamePlaying(GameLoop):
 
     def handle_event(self, event):
         if self.note_body is not None:
-            if event.type == pg.KEYDOWN and event.key in (pg.K_e, pg.K_ESCAPE, pg.K_RETURN, pg.K_SPACE):
+            if event.type == pg.KEYDOWN and event.key in (
+                pg.K_e,
+                pg.K_ESCAPE,
+                pg.K_RETURN,
+                pg.K_SPACE,
+            ):
                 self.note_body = None
             return
         if event.type == pg.KEYDOWN:
@@ -526,47 +544,48 @@ class GamePlaying(GameLoop):
         self.message_timer = frames
 
     def _death_screen(self):
-            """Heartbeat, static, then black."""
-            clock = pg.time.Clock()
-            width, height = self.screen.get_size()
-            snapshot = self.screen.copy()
+        """Heartbeat, static, then black."""
+        clock = pg.time.Clock()
+        width, height = self.screen.get_size()
+        snapshot = self.screen.copy()
 
-            # Static: a few frames of random grey specks, made once and reused.
-            noise = []
-            for _ in range(4):
-                grain = pg.Surface((width // 4, height // 4), pg.SRCALPHA)
-                for _ in range(2500):
-                    pos = (random.randrange(width // 4), random.randrange(height // 4))
-                    grain.set_at(pos, (200, 200, 200, random.randint(20, 90)))
-                noise.append(pg.transform.scale(grain, (width, height)))
+        # Static: a few frames of random grey specks, made once and reused.
+        noise = []
+        for _ in range(4):
+            grain = pg.Surface((width // 4, height // 4), pg.SRCALPHA)
+            for _ in range(2500):
+                pos = (random.randrange(width // 4), random.randrange(height // 4))
+                grain.set_at(pos, (200, 200, 200, random.randint(20, 90)))
+            noise.append(pg.transform.scale(grain, (width, height)))
 
-            black = pg.Surface((width, height))
+        black = pg.Surface((width, height))
 
-            for frame in range(100):  # 3 seconds
-                pg.event.pump()
+        for frame in range(100):  # 3 seconds
+            pg.event.pump()
 
-                # Heartbeat: two quick thumps every 50 frames.
-                beat = frame % 50
-                thump = max(0, 1 - abs(beat - 4) / 4, 0.7 * (1 - abs(beat - 15) / 4))
+            # Heartbeat: two quick thumps every 50 frames.
+            beat = frame % 50
+            thump = max(0, 1 - abs(beat - 4) / 4, 0.7 * (1 - abs(beat - 15) / 4))
 
-                shake = max(0, 20 - frame) + int(6 * thump)
-                offset = (random.randint(-shake, shake), random.randint(-shake, shake))
+            shake = max(0, 20 - frame) + int(6 * thump)
+            offset = (random.randint(-shake, shake), random.randint(-shake, shake))
 
-                self.screen.fill((0, 0, 0))
-                self.screen.blit(snapshot, offset)
+            self.screen.fill((0, 0, 0))
+            self.screen.blit(snapshot, offset)
 
-                self.screen.blit(noise[frame // 3 % 4], (0, 0))
+            self.screen.blit(noise[frame // 3 % 4], (0, 0))
 
-                if frame > 35 and random.random() < 0.12:  # screen tear
-                    y = random.randrange(height - 12)
-                    strip = self.screen.subsurface((0, y, width, 12)).copy()
-                    self.screen.blit(strip, (random.randint(-60, 60), y))
+            if frame > 35 and random.random() < 0.12:  # screen tear
+                y = random.randrange(height - 12)
+                strip = self.screen.subsurface((0, y, width, 12)).copy()
+                self.screen.blit(strip, (random.randint(-60, 60), y))
 
-                black.set_alpha(max(0, min(255, (frame - 70) * 9)))
-                self.screen.blit(black, (0, 0))
-                self.game.display.present()
-                clock.tick(DESIRED_FPS)
-            pg.event.clear(pg.KEYDOWN)  # so earlier key presses don't hit the menu
+            black.set_alpha(max(0, min(255, (frame - 70) * 9)))
+            self.screen.blit(black, (0, 0))
+            self.game.display.present()
+            clock.tick(DESIRED_FPS)
+        pg.event.clear(pg.KEYDOWN)  # so earlier key presses don't hit the menu
+
 
 class GameEnding(GameLoop):
     """Simple ending screen shown after leaving through the main entrance."""
@@ -586,10 +605,22 @@ class GameEnding(GameLoop):
             text = font.render("You escaped.", True, SELECTED_COLOUR)
             hint = small.render("Press Enter or Escape", True, TEXT_COLOUR)
             self.screen.blit(
-                text, text.get_rect(center=(self.screen.get_width() // 2, self.screen.get_height() // 2 - 40))
+                text,
+                text.get_rect(
+                    center=(
+                        self.screen.get_width() // 2,
+                        self.screen.get_height() // 2 - 40,
+                    )
+                ),
             )
             self.screen.blit(
-                hint, hint.get_rect(center=(self.screen.get_width() // 2, self.screen.get_height() // 2 + 40))
+                hint,
+                hint.get_rect(
+                    center=(
+                        self.screen.get_width() // 2,
+                        self.screen.get_height() // 2 + 40,
+                    )
+                ),
             )
             self.game.display.present()
             clock.tick(DESIRED_FPS)
@@ -598,6 +629,10 @@ class GameEnding(GameLoop):
         self.set_state(GameState.main_menu)
 
     def handle_event(self, event):
-        if event.type == pg.KEYDOWN and event.key in (pg.K_RETURN, pg.K_SPACE, pg.K_ESCAPE):
+        if event.type == pg.KEYDOWN and event.key in (
+            pg.K_RETURN,
+            pg.K_SPACE,
+            pg.K_ESCAPE,
+        ):
             self.game.new_game()
             self.set_state(GameState.main_menu)

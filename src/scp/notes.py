@@ -7,6 +7,7 @@ from scp.sprites import Layer, Sprite
 NOTE_COLOUR = (210, 200, 160)
 NOTE_OUTLINE = (40, 35, 25)
 
+
 class Note(Sprite):
     _layer = Layer.items
 
@@ -33,7 +34,7 @@ class Note(Sprite):
 
     def distance_to(self, point):
         dx = max(self.rect.left - point[0], 0, point[0] - self.rect.right)
-        dy = max(self.rect.top -point[1], 0, point[1] - self.rect.bottom)
+        dy = max(self.rect.top - point[1], 0, point[1] - self.rect.bottom)
         return math.hypot(dx, dy)
 
     def interact(self, player):

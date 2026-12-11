@@ -2,9 +2,13 @@ import math
 
 import pygame as pg
 
-from scp.asset_loader import FLASH_MONSTER_IDLE, FLASH_MONSTER_WALKING, FLASH_MONSTER_HIT, FLASH_MONSTER_ATTACK
-from scp.sprites import AnimationState, Sprite
-from scp.sprites import Layer, Sprite
+from scp.asset_loader import (
+    FLASH_MONSTER_ATTACK,
+    FLASH_MONSTER_HIT,
+    FLASH_MONSTER_IDLE,
+    FLASH_MONSTER_WALKING,
+)
+from scp.sprites import AnimationState, Layer, Sprite
 
 SPEED = 6  # pixels per frame while the flashlight is on
 HEALTH = 6
@@ -17,6 +21,7 @@ REVEAL_FRAMES = 90  # how long a flashed lurker stays visible (1.5 s)
 NOISE_RANGE = 400  # pixels at which a lurker can be heard
 SIZE = 56
 ANIMATION_DELAY = 8
+
 
 class FlashMonster(Sprite):
     """An enemy that only moves while the player's flashlight is on.
@@ -62,7 +67,7 @@ class FlashMonster(Sprite):
             target=target,
             solid_rects=solid_rects,
         )
-    
+
     def update(self):
         if self.animation_state == AnimationState.hit:
             self.animate()  # stunned until the hit animation is over
@@ -170,24 +175,36 @@ def draw_lurker():
 
     # Darkness surrounding the mask
     tentacles = [
-        [(cx - 15, cy - 20), (cx - 30, cy - 35),
-         (cx - 42, cy - 28), (cx - 48, cy - 42)],
-        [(cx + 15, cy - 20), (cx + 30, cy - 35),
-         (cx + 42, cy - 28), (cx + 48, cy - 42)],
-        [(cx - 22, cy - 5), (cx - 38, cy - 5),
-         (cx - 45, cy + 8), (cx - 52, cy + 4)],
-        [(cx + 22, cy - 5), (cx + 38, cy - 5),
-         (cx + 45, cy + 8), (cx + 52, cy + 4)],
-        [(cx - 15, cy + 20), (cx - 30, cy + 35),
-         (cx - 40, cy + 30), (cx - 45, cy + 45)],
-        [(cx + 15, cy + 20), (cx + 30, cy + 35),
-         (cx + 40, cy + 30), (cx + 45, cy + 45)],
+        [
+            (cx - 15, cy - 20),
+            (cx - 30, cy - 35),
+            (cx - 42, cy - 28),
+            (cx - 48, cy - 42),
+        ],
+        [
+            (cx + 15, cy - 20),
+            (cx + 30, cy - 35),
+            (cx + 42, cy - 28),
+            (cx + 48, cy - 42),
+        ],
+        [(cx - 22, cy - 5), (cx - 38, cy - 5), (cx - 45, cy + 8), (cx - 52, cy + 4)],
+        [(cx + 22, cy - 5), (cx + 38, cy - 5), (cx + 45, cy + 8), (cx + 52, cy + 4)],
+        [
+            (cx - 15, cy + 20),
+            (cx - 30, cy + 35),
+            (cx - 40, cy + 30),
+            (cx - 45, cy + 45),
+        ],
+        [
+            (cx + 15, cy + 20),
+            (cx + 30, cy + 35),
+            (cx + 40, cy + 30),
+            (cx + 45, cy + 45),
+        ],
     ]
 
     for points in tentacles:
-        pg.draw.lines(
-            surface, (8, 5, 12, 240), False, points, 8
-        )
+        pg.draw.lines(surface, (8, 5, 12, 240), False, points, 8)
         pg.draw.circle(surface, (8, 5, 12, 240), points[0], 5)
 
         # Pointed ends
