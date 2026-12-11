@@ -1,7 +1,9 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+import math
 import pygame as pg
+import random
 
 from scp.asset_loader import IMAGE_SPRITES
 from scp.camera import Camera
@@ -320,6 +322,7 @@ class GamePlaying(GameLoop):
 
     def _die(self):
         """Throw away this run and go back to the main menu."""
+        self._death_screen()
         self.game.new_game()
         self.set_state(GameState.main_menu)
 
@@ -377,3 +380,46 @@ class GamePlaying(GameLoop):
     def show_message(self, text, frames=180):
         self.message = text
         self.message_timer = frames
+
+    def _death_screen(self):
+            """Heartbeat, static, then black."""
+            clock = pg.time.Clock()
+            width, height = self.screen.get_size()
+            snapshot = self.screen.copy()
+
+            # Static: a few frames of random grey specks, made once and reused.
+            noise = []
+            for _ in range(4):
+                grain = pg.Surface((width // 4, height // 4), pg.SRCALPHA)
+                for _ in range(2500):
+                    pos = (random.randrange(width // 4), random.randrange(height // 4))
+                    grain.set_at(pos, (200, 200, 200, random.randint(20, 90)))
+                noise.append(pg.transform.scale(grain, (width, height)))
+
+            black = pg.Surface((width, height))
+
+            for frame in range(100):  # 3 seconds
+                pg.event.pump()
+
+                # Heartbeat: two quick thumps every 50 frames.
+                beat = frame % 50
+                thump = max(0, 1 - abs(beat - 4) / 4, 0.7 * (1 - abs(beat - 15) / 4))
+
+                shake = max(0, 20 - frame) + int(6 * thump)
+                offset = (random.randint(-shake, shake), random.randint(-shake, shake))
+
+                self.screen.fill((0, 0, 0))
+                self.screen.blit(snapshot, offset)
+
+                self.screen.blit(noise[frame // 3 % 4], (0, 0))
+
+                if frame > 35 and random.random() < 0.12:  # screen tear
+                    y = random.randrange(height - 12)
+                    strip = self.screen.subsurface((0, y, width, 12)).copy()
+                    self.screen.blit(strip, (random.randint(-60, 60), y))
+
+                black.set_alpha(max(0, min(255, (frame - 70) * 9)))
+                self.screen.blit(black, (0, 0))
+                self.game.display.present()
+                clock.tick(DESIRED_FPS)
+            pg.event.clear(pg.KEYDOWN)  # so earlier key presses don't hit the menu
