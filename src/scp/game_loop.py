@@ -7,7 +7,8 @@ import pygame as pg
 from scp.asset_loader import IMAGE_SPRITES
 from scp.audio import Soundscape
 from scp.camera import Camera
-from scp.level import ROOMS
+from scp.effects import draw_jumpscare, play_death_screen
+from scp.level import ROOMS, MAIN_ENTRANCE
 from scp.lighting import Darkness
 from scp.player import Player
 from scp.state import GameState
@@ -358,7 +359,7 @@ class GamePlaying(GameLoop):
 
             if self.scare_timer > 0:  # the game is frozen during a jumpscare
                 self.scare_timer -= 1
-                self._draw_jumpscare()
+                draw_jumpscare(self.screen, self.scare_timer) 
                 self.game.display.present()
                 clock.tick(DESIRED_FPS)
                 if self.scare_timer == 0:
@@ -370,8 +371,6 @@ class GamePlaying(GameLoop):
             if self.player.health <= 0:
                 self._die()
                 continue
-            # Left the facility through the main entrance
-            from scp.level import MAIN_ENTRANCE
 
             if self.player.hitbox.left > MAIN_ENTRANCE.right:
                 self.set_state(GameState.game_ending)
@@ -437,7 +436,7 @@ class GamePlaying(GameLoop):
     def _die(self):
         """Throw away this run and go back to the main menu."""
         self.soundscape.stop()
-        self._death_screen()
+        play_death_screen(self.screen, self.game.display.present, DESIRED_FPS)
         self.game.new_game()
         self.set_state(GameState.main_menu)
 
@@ -481,18 +480,6 @@ class GamePlaying(GameLoop):
         paper.blit(hint, hint.get_rect(centerx=paper_w // 2, bottom=paper_h - 20))
 
         self.screen.blit(paper, paper.get_rect(center=(width // 2, height // 2)))
-
-    def _draw_jumpscare(self):
-        """Placeholder jumpscare: a shaking face that fills the screen."""
-        shake = 20 if self.scare_timer % 4 < 2 else -20
-        x = self.screen.get_width() // 2 + shake
-        y = self.screen.get_height() // 2
-        self.screen.fill((60, 0, 0))
-        pg.draw.ellipse(self.screen, (200, 195, 185), (x - 300, y - 420, 600, 840))
-        for eye_x in (x - 130, x + 130):
-            pg.draw.circle(self.screen, (0, 0, 0), (eye_x, y - 120), 80)
-            pg.draw.circle(self.screen, (220, 30, 30), (eye_x, y - 120), 14)
-        pg.draw.ellipse(self.screen, (0, 0, 0), (x - 120, y + 80, 240, 280))
 
     def on_escape(self):
         if self.note_body is not None:
@@ -543,48 +530,6 @@ class GamePlaying(GameLoop):
         self.message = text
         self.message_timer = frames
 
-    def _death_screen(self):
-        """Heartbeat, static, then black."""
-        clock = pg.time.Clock()
-        width, height = self.screen.get_size()
-        snapshot = self.screen.copy()
-
-        # Static: a few frames of random grey specks, made once and reused.
-        noise = []
-        for _ in range(4):
-            grain = pg.Surface((width // 4, height // 4), pg.SRCALPHA)
-            for _ in range(2500):
-                pos = (random.randrange(width // 4), random.randrange(height // 4))
-                grain.set_at(pos, (200, 200, 200, random.randint(20, 90)))
-            noise.append(pg.transform.scale(grain, (width, height)))
-
-        black = pg.Surface((width, height))
-
-        for frame in range(100):  # 3 seconds
-            pg.event.pump()
-
-            # Heartbeat: two quick thumps every 50 frames.
-            beat = frame % 50
-            thump = max(0, 1 - abs(beat - 4) / 4, 0.7 * (1 - abs(beat - 15) / 4))
-
-            shake = max(0, 20 - frame) + int(6 * thump)
-            offset = (random.randint(-shake, shake), random.randint(-shake, shake))
-
-            self.screen.fill((0, 0, 0))
-            self.screen.blit(snapshot, offset)
-
-            self.screen.blit(noise[frame // 3 % 4], (0, 0))
-
-            if frame > 35 and random.random() < 0.12:  # screen tear
-                y = random.randrange(height - 12)
-                strip = self.screen.subsurface((0, y, width, 12)).copy()
-                self.screen.blit(strip, (random.randint(-60, 60), y))
-
-            black.set_alpha(max(0, min(255, (frame - 70) * 9)))
-            self.screen.blit(black, (0, 0))
-            self.game.display.present()
-            clock.tick(DESIRED_FPS)
-        pg.event.clear(pg.KEYDOWN)  # so earlier key presses don't hit the menu
 
 
 class GameEnding(GameLoop):

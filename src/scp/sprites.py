@@ -263,11 +263,3 @@ class Background(Sprite):
     """Non-interactive sprite drawn behind everything else."""
 
     _layer = Layer.background
-
-
-class Player(Sprite):
-    _layer = Layer.player
-
-
-class Bullet(Sprite):
-    _layer = Layer.bullets
