@@ -6,7 +6,7 @@ import pygame as pg
 from scp.asset_loader import IMAGE_SPRITES
 from scp.audio import Soundscape
 from scp.camera import Camera
-from scp.effects import draw_jumpscare, play_death_screen
+from scp.effects import draw_jumpscare, fade_to_black, play_death_screen
 from scp.level import MAIN_ENTRANCE, ROOMS
 from scp.lighting import Darkness
 from scp.player import Player
@@ -157,7 +157,7 @@ class GameMenu(GameLoop):
     def _activate(self, item):
         """Do what the chosen menu item says."""
         if item == "Start":
-            self._fade_out()
+            fade_to_black(self.screen, self.game.display.present, DESIRED_FPS)
             self.game.game_playing.fade_alpha = 255
             if not self.game.intro_seen:
                 self.game.intro_seen = True
@@ -168,20 +168,6 @@ class GameMenu(GameLoop):
             self.game.display.toggle_fullscreen()
         elif item == "Quit":
             self.set_state(GameState.quitting)
-
-    def _fade_out(self, frames=30):
-        """Fade the current screen to black."""
-        clock = pg.time.Clock()
-        snapshot = self.screen.copy()
-        black = pg.Surface(self.screen.get_size())
-
-        for i in range(1, frames + 1):
-            pg.event.pump()  # keeps the window responsive
-            black.set_alpha(255 * i // frames)
-            self.screen.blit(snapshot, (0, 0))
-            self.screen.blit(black, (0, 0))
-            self.game.display.present()
-            clock.tick(DESIRED_FPS)
 
 
 class GameIntro(GameLoop):
@@ -254,22 +240,8 @@ class GameIntro(GameLoop):
             pg.K_SPACE,
             pg.K_ESCAPE,
         ):
-            self._fade_out()
+            fade_to_black(self.screen, self.game.display.present, DESIRED_FPS)
             self.set_state(GameState.game_playing)
-
-    def _fade_out(self, frames=30):
-        """Fade the current screen to black."""
-        clock = pg.time.Clock()
-        snapshot = self.screen.copy()
-        black = pg.Surface(self.screen.get_size())
-
-        for i in range(1, frames + 1):
-            pg.event.pump()  # keeps the window responsive
-            black.set_alpha(255 * i // frames)
-            self.screen.blit(snapshot, (0, 0))
-            self.screen.blit(black, (0, 0))
-            self.game.display.present()
-            clock.tick(DESIRED_FPS)
 
 
 class GamePause(GameLoop):
@@ -409,12 +381,12 @@ class GamePlaying(GameLoop):
                 self.screen.blit(text, (20, self.screen.get_height() - 40))
             if self.note_body is not None:
                 self._draw_note()
-            self.game.display.present()
             if self.fade_alpha > 0:
                 black = pg.Surface(self.screen.get_size())
                 black.set_alpha(self.fade_alpha)
                 self.screen.blit(black, (0, 0))
                 self.fade_alpha = max(0, self.fade_alpha - 8)
+            self.game.display.present()
             pg.display.set_caption(f"FPS {round(clock.get_fps())}")
             clock.tick(DESIRED_FPS)
 

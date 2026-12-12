@@ -71,3 +71,25 @@ def play_death_screen(screen, present, fps):
         present()
         clock.tick(fps)
     pg.event.clear(pg.KEYDOWN)  # so earlier key presses don't hit the menu
+
+
+def fade_to_black(screen, present, fps, frames=30):
+    """Fade the current screen to black. Blocks until the fade is done.
+
+    Args:
+        screen: The surface to draw on. Its current contents are faded.
+        present: Function that puts the screen on the display.
+        fps: Frames per second to run the fade at.
+        frames: How many frames the fade takes.
+    """
+    clock = pg.time.Clock()
+    snapshot = screen.copy()
+    black = pg.Surface(screen.get_size())
+
+    for i in range(1, frames + 1):
+        pg.event.pump()  # keeps the window responsive
+        black.set_alpha(255 * i // frames)
+        screen.blit(snapshot, (0, 0))
+        screen.blit(black, (0, 0))
+        present()
+        clock.tick(fps)
