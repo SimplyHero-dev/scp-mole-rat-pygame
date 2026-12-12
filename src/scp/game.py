@@ -173,7 +173,7 @@ class ScpGame:
         )
 
         monster_spawns = get_flash_monster_spawns(
-            count=10,
+            count=16,
             room_chance=0.20,
         )
 
@@ -181,7 +181,7 @@ class ScpGame:
             factory.create_flash_monster(position, player)
 
         lurkers = pg.sprite.Group()
-        for position in get_lurker_spawns(5, monster_spawns, player.hitbox.center):
+        for position in get_lurker_spawns(30, monster_spawns, player.hitbox.center):
             factory.create_lurking_monster(position, player, lurkers)
 
         interactables = pg.sprite.Group()

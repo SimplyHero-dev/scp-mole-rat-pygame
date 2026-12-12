@@ -26,32 +26,57 @@ MAIN_ENTRANCE = pg.Rect(
 
 FLASH_MONSTER_SPAWNS = [
     # Upper section
-    (900, 300),  # north_hall
-    (1450, 400),  # north_hall
-    (300, 900),  # room_a
-    (900, 900),  # room_b
-    (1500, 950),  # room_c
+    (900, 300),      # north_hall
+    (1450, 400),     # north_hall
+    (300, 900),      # room_a
+    (900, 900),      # room_b
+    (1500, 950),     # room_c
+    (400, 400),      # north_hall (new)
+    (1100, 250),     # north_hall (new)
+    (1700, 500),     # near upper exit (new)
+
     # Central area
-    (2100, 1600),  # open corridor
-    (1500, 1800),  # courtyard approach
-    (1500, 2500),  # courtyard
-    (2500, 2400),  # eastern courtyard approach
-    (2800, 1800),  # central open area
+    (2100, 1600),    # open corridor
+    (1500, 1800),    # courtyard approach
+    (1500, 2500),    # courtyard
+    (2500, 2400),    # eastern courtyard approach
+    (2800, 1800),    # central open area
+    (1800, 1400),    # central approach (new)
+    (2200, 2000),    # courtyard edge (new)
+    (3100, 1600),    # central east (new)
+    (2700, 3000),    # south of courtyard (new)
+
     # Western section
-    (800, 1900),  # west entrance
-    (800, 2550),  # west corridor
-    (800, 3200),  # west corridor
-    (300, 2700),  # west_2
+    (800, 1900),     # west entrance
+    (800, 2550),     # west corridor
+    (800, 3200),     # west corridor
+    (300, 2700),     # west_2
+    (250, 2000),     # west_1 (new)
+    (250, 3300),     # west_3 (new)
+    (400, 3900),     # west_4 (new)
+    (900, 2800),     # west corridor (new)
+
     # Lower section
-    (1700, 3500),  # lower approach
-    (2100, 4200),  # lower_west
-    (3300, 4200),  # lower_mid
-    (3800, 3500),  # lower_mid entrance
+    (1700, 3500),    # lower approach
+    (2100, 4200),    # lower_west
+    (3300, 4200),    # lower_mid
+    (3800, 3500),    # lower_mid entrance
+    (1200, 4100),    # lower_west (new)
+    (2800, 4100),    # lower_mid (new)
+    (3600, 3900),    # lower approach (new)
+    (2000, 3800),    # between lower rooms (new)
+
     # Eastern section
-    (4700, 2900),  # east approach
-    (5200, 3500),  # east_hall
-    (5800, 4000),  # east_hall
-    (6600, 4200),  # east_room
+    (4700, 2900),    # east approach
+    (5200, 3500),    # east_hall
+    (5800, 4000),    # east_hall
+    (6600, 4200),    # east_room
+    (4500, 3400),    # east approach (new)
+    (5000, 3100),    # east_hall (new)
+    (5500, 3800),    # east_hall (new)
+    (6400, 3900),    # east_room (new)
+    (6000, 3400),    # near east doors (new)
+
     # Additional central open area
     (2400, 1300),
     (3000, 1300),
@@ -61,20 +86,29 @@ FLASH_MONSTER_SPAWNS = [
     (2600, 2700),
     (3500, 2700),
     (3900, 2900),
+
     # Additional western and central corridors
     (1400, 1500),
     (800, 1500),
     (1400, 3200),
+
     # Additional lower open area
     (2500, 3300),
     (3300, 3400),
+
     # Additional eastern approach
     (4700, 2600),
     (5500, 2700),
 ]
 
 # Spawn positions inside rooms (indices from FLASH_MONSTER_SPAWNS)
-FLASH_MONSTER_ROOM_SPAWNS = {2, 3, 4, 13, 15, 16, 20, 21}
+# Indices of spawn points that are inside rooms
+FLASH_MONSTER_ROOM_SPAWNS = {
+    2, 3, 4,           # room_a, room_b, room_c
+    19, 20, 21,        # west rooms
+    28, 29, 30,        # lower rooms
+    36, 37,            # east_room area
+}
 
 
 def get_flash_monster_spawns(count=10, rng=None, room_chance=0.20):

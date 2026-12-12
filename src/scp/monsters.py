@@ -158,7 +158,7 @@ class FlashMonster(Sprite):
         """Hurt the player on contact, at most once per cooldown."""
         if self.cooldown > 0:
             self.cooldown -= 1
-        elif self.hitbox.colliderect(self.target.hitbox.inflate(8, 8)):
+        elif self.hitbox.colliderect(self.target.hitbox.inflate(8, 8)) and self.target.flash_on:
             self.set_animation(
                 AnimationState.attack,
                 self.animations[AnimationState.attack],
