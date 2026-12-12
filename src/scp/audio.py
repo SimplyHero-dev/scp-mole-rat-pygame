@@ -40,22 +40,31 @@ class Soundscape:
         SOUNDS["ambient"].set_volume(AMBIENT_VOLUME)  # after play, which resets volume
         ambient.play(SOUNDS["ambient"], loops=-1, fade_ms=3000)
 
-        for i, (lurker, number) in enumerate(zip(self.lurkers, LURKER_CHANNELS)):
-            channel = pg.mixer.Channel(number)
-            channel.play(SOUNDS[LURKER_SOUNDS[i % len(LURKER_SOUNDS)]], loops=-1)
-            channel.set_volume(0, 0)  # silent until 'update' sets it
-            self.lurker_channels[lurker] = channel
-
     def update(self):
-        """Set each lurker's volume and panning. Call once per frame."""
+        """Give the nearest audible lurkers a channel and set their volume
+        and panning. Call once per frame."""
         if not self.enabled or self.muted:
             return
         listener = pg.Vector2(self.player.hitbox.center)
-        for lurker, channel in list(self.lurker_channels.items()):
-            if not lurker.alive():
-                channel.stop()
-                del self.lurker_channels[lurker]
-                continue
+
+        # There are fewer channels than lurkers, so only the nearest are heard.
+        audible = [m for m in self.lurkers if m.loudness(listener) > 0]
+        audible.sort(key=lambda m: listener.distance_to(m.rect.center))
+        audible = audible[: len(LURKER_CHANNELS)]
+
+        # Free the channels of lurkers that died or are now out of earshot.
+        for lurker in list(self.lurker_channels):
+            if lurker not in audible:
+                pg.mixer.Channel(self.lurker_channels.pop(lurker)).stop()
+        free = [n for n in LURKER_CHANNELS if n not in self.lurker_channels.values()]
+
+        for lurker in audible:
+            if lurker not in self.lurker_channels:
+                number = free.pop()
+                sound = SOUNDS[LURKER_SOUNDS[number % len(LURKER_SOUNDS)]]
+                pg.mixer.Channel(number).play(sound, loops=-1)
+                self.lurker_channels[lurker] = number
+            channel = pg.mixer.Channel(self.lurker_channels[lurker])
             volume = lurker.loudness(listener) ** 1.5 * LURKER_VOLUME
             offset = pg.Vector2(lurker.rect.center) - listener
             pan = offset.x / offset.length() if offset.length() else 0  # -1 is left
