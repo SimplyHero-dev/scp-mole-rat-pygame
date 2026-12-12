@@ -1,4 +1,3 @@
-import random
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -8,7 +7,7 @@ from scp.asset_loader import IMAGE_SPRITES
 from scp.audio import Soundscape
 from scp.camera import Camera
 from scp.effects import draw_jumpscare, play_death_screen
-from scp.level import ROOMS, MAIN_ENTRANCE
+from scp.level import MAIN_ENTRANCE, ROOMS
 from scp.lighting import Darkness
 from scp.player import Player
 from scp.state import GameState
@@ -359,7 +358,7 @@ class GamePlaying(GameLoop):
 
             if self.scare_timer > 0:  # the game is frozen during a jumpscare
                 self.scare_timer -= 1
-                draw_jumpscare(self.screen, self.scare_timer) 
+                draw_jumpscare(self.screen, self.scare_timer)
                 self.game.display.present()
                 clock.tick(DESIRED_FPS)
                 if self.scare_timer == 0:
@@ -529,7 +528,6 @@ class GamePlaying(GameLoop):
     def show_message(self, text, frames=180):
         self.message = text
         self.message_timer = frames
-
 
 
 class GameEnding(GameLoop):
