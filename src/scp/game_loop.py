@@ -452,16 +452,16 @@ class GamePlaying(GameLoop):
         self.game.new_game()
         self.set_state(GameState.main_menu)
 
-    def _draw_noise(self, font) -> None:
-        """Draw text that gets brighter the closer you are to a lurker."""
-        loudness = max(
-            (m.loudness(self.player.hitbox.center) for m in self.lurkers),
-            default=0,
-        )
-        if loudness > 0:
-            text = font.render("*you hear something*", True, (230, 230, 230))
-            text.set_alpha(int(60 + 195 * loudness))
-            self.screen.blit(text, (20, 20))
+    # def _draw_noise(self, font) -> None:
+    #     """Draw text that gets brighter the closer you are to a lurker."""
+    #     loudness = max(
+    #         (m.loudness(self.player.hitbox.center) for m in self.lurkers),
+    #         default=0,
+    #     )
+    #     if loudness > 0:
+    #         text = font.render("*you hear something*", True, (230, 230, 230))
+    #         text.set_alpha(int(60 + 195 * loudness))
+    #         self.screen.blit(text, (20, 20))
 
     def _draw_note(self) -> None:
         """Draw the open note as a sheet of paper over the game."""
@@ -521,7 +521,7 @@ class GamePlaying(GameLoop):
             if event.key == pg.K_SPACE:
                 self.player.shoot()
 
-            elif event.key == pg.K_p:
+            elif event.key == pg.K_p:   # playtesting: toggle darkness overlay
                 self.darkness_enabled = not self.darkness_enabled
 
             elif event.key == pg.K_o:  # playtesting: show invisible monsters
