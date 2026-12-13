@@ -1,8 +1,28 @@
+"""The game window and how the game surface is scaled to fit it."""
+
 import pygame as pg
 
 
 class Display:
+    """The game window.
+
+    The game draws on a surface with a fixed size, which 'present' scales to fit
+    the window.
+
+    Attributes:
+        size: (width, height) of the game surface.
+        fullscreen: Whether the window is fullscreen.
+        game_surface: The fixed-size surface everything is drawn on.
+        window: The window surface.
+    """
+
     def __init__(self, size, fullscreen=False):
+        """Initialize the display and open the window.
+
+        Args:
+            size: (width, height) of the game surface.
+            fullscreen: Open the window in fullscreen.
+        """
         self.size = size
         self.fullscreen = fullscreen
 
@@ -12,21 +32,22 @@ class Display:
         self._create_window()
 
     def _create_window(self):
+        """Open the window, fullscreen or as a resizable 1280x720 window."""
         if self.fullscreen:
             self.window = pg.display.set_mode((0, 0), pg.FULLSCREEN)
         else:
             self.window = pg.display.set_mode((1280, 720), pg.RESIZABLE)
 
     def toggle_fullscreen(self):
+        """Switch between fullscreen and a window."""
         self.fullscreen = not self.fullscreen
         self._create_window()
 
     def present(self):
-        """Scale and display the game surface in the current window.
+        """Draw the game surface in the window, scaled to fit.
 
-        Scales the fixed-resolution game surface to fit the window while
-        preserving its aspect ratio. Centers the scaled image and fills
-        the remaining space with black bars when necessary.
+        The game surface keeps its shape when it is scaled. It is placed in the
+        middle of the window, and any empty space is filled with black bars.
         """
 
         # black out the entire window/screen.

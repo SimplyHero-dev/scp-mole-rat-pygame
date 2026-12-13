@@ -1,0 +1,1976 @@
+diff --git a/src/scp/asset_loader.py b/src/scp/asset_loader.py
+index c5f674e..2c819fa 100644
+--- a/src/scp/asset_loader.py
++++ b/src/scp/asset_loader.py
+@@ -1,3 +1,5 @@
++"""Load images, spritesheets, animations and sounds from the 'assets' package."""
++
+ import importlib.resources
+ 
+ import pygame as pg
+@@ -6,16 +8,44 @@ FLASH_MONSTER_SCALE = 2.5
+ 
+ 
+ def load(module_path, name):
++    """Find an asset file inside the game package.
++
++    Args:
++        module_path: Dotted name of the package that holds the asset, for example
++            'scp.assets.gfx'.
++        name: File name inside that package.
++
++    Returns:
++        A context manager. Use it with 'with' to get the path of the file.
++    """
+     ref = importlib.resources.files(module_path) / name
+     return importlib.resources.as_file(ref)
+ 
+ 
+ def import_image(asset_name: str):
++    """Load an image with transparency from 'scp.assets.gfx'.
++
++    The display must exist before this is called.
++
++    Args:
++        asset_name: File name of the image.
++
++    Returns:
++        The image as a 'pg.Surface'.
++    """
+     with load("scp.assets.gfx", asset_name) as resource:
+         return pg.image.load(resource).convert_alpha()
+ 
+ 
+ def import_sound(asset_name: str):
++    """Load a sound from 'scp.assets.audio'.
++
++    Args:
++        asset_name: File name of the sound.
++
++    Returns:
++        The sound as a 'pg.mixer.Sound'.
++    """
+     with load("scp.assets.audio", asset_name) as resource:
+         return pg.mixer.Sound(resource)
+ 
+@@ -31,11 +61,17 @@ SOUNDS = {}
+ 
+ 
+ def import_spritesheet(asset_name: str, frame_width: int, frame_height: int):
+-    """
+-    Loads a spritesheet and slices it into individual frame Surfaces, reading left-to-right, top-to-bottom.
++    """Cut a spritesheet into separate frames.
++
++    Frames are read from left to right, then from top to bottom.
++
++    Args:
++        asset_name: File name of the spritesheet in 'scp.assets.gfx'.
++        frame_width: Width of one frame in pixels.
++        frame_height: Height of one frame in pixels.
+ 
+     Returns:
+-        The individual frames sliced from a spritesheet
++        A list of frames. Each frame is a 'pg.Surface'.
+     """
+     with load("scp.assets.gfx", asset_name) as resource:
+         sheet = pg.image.load(resource).convert_alpha()
+@@ -69,6 +105,10 @@ IMAGE_SPRITES = {}
+ 
+ 
+ def load_all_images():
++    """Load every image in 'SPRITES', together with its mirrored versions.
++
++    The images are stored in 'IMAGE_SPRITES', keyed by '(flipped_x, flipped_y, name)'.
++    """
+     for sprite_index, sprite_name in SPRITES.items():
+         img = import_image(sprite_name)
+         for flipped_x in (True, False):
+@@ -85,6 +125,11 @@ FLASH_MONSTER_ATTACK = []
+ 
+ 
+ def load_all_animations():
++    """Load the frames of every animation into the animation lists.
++
++    Fills 'PLAYER_WALKING' and the 'FLASH_MONSTER_*' lists. Anything already in
++    them is replaced, so it is safe to call more than once.
++    """
+     PLAYER_WALKING.clear()
+     PLAYER_WALKING.extend(
+         import_spritesheet(
+diff --git a/src/scp/audio.py b/src/scp/audio.py
+index 6e13622..2f4f651 100644
+--- a/src/scp/audio.py
++++ b/src/scp/audio.py
+@@ -1,3 +1,5 @@
++"""Ambient sound, the lurkers' noise and the jumpscare sound."""
++
+ import pygame as pg
+ 
+ from scp.asset_loader import SOUNDS
+@@ -12,14 +14,28 @@ JUMPSCARE_VOLUME = 0.4
+ 
+ 
+ class Soundscape:
+-    """The sound.
++    """The ambient sound and the noise the lurkers make.
+ 
+     Each lurker loops its own sound on its own channel. Every frame 'update'
+-    sets that channel's volume from the distance to the player and pans it
+-    toward the side the lurker is on.
++    sets the volume from the distance to the player, and moves the sound toward
++    the side the lurker is on.
++
++    Attributes:
++        player: The 'Player' who is listening.
++        lurkers: Group of 'LurkingMonster' sprites that make noise.
++        enabled: False if no sounds were loaded, for example with no audio device.
++        muted: True after 'jumpscare' or 'stop'. 'update' then does nothing.
++        started: Whether the loops have been started.
++        lurker_channels: Maps each lurker to the number of its channel.
+     """
+ 
+     def __init__(self, player, lurkers):
++        """Initialize the soundscape.
++
++        Args:
++            player: The 'Player' who is listening.
++            lurkers: Group of 'LurkingMonster' sprites that make noise.
++        """
+         self.player = player
+         self.lurkers = lurkers
+         self.enabled = bool(SOUNDS) and pg.mixer.get_init() is not None
+@@ -41,8 +57,12 @@ class Soundscape:
+         ambient.play(SOUNDS["ambient"], loops=-1, fade_ms=3000)
+ 
+     def update(self):
+-        """Give the nearest audible lurkers a channel and set their volume
+-        and panning. Call once per frame."""
++        """Set the sound of the lurkers that can be heard. Call once per frame.
++
++        There are fewer channels than lurkers, so only the nearest lurkers get one.
++        The volume depends on the distance, and the sound moves toward the side
++        the lurker is on.
++        """
+         if not self.enabled or self.muted:
+             return
+         listener = pg.Vector2(self.player.hitbox.center)
+@@ -73,7 +93,7 @@ class Soundscape:
+             channel.set_volume(left, right)
+ 
+     def jumpscare(self):
+-        """Cut everything and play the jumpscare."""
++        """Stop all other sound and play the jumpscare sound."""
+         if not self.enabled:
+             return
+         self.muted = True
+@@ -82,11 +102,12 @@ class Soundscape:
+         SOUNDS["jumpscare"].play()
+ 
+     def pause(self):
++        """Pause all sound. 'start' carries on again."""
+         if self.enabled:
+             pg.mixer.pause()
+ 
+     def stop(self):
+-        """Fade everything out. The soundscape can't be restarted."""
++        """Fade out all sound. It cannot be started again."""
+         if self.enabled:
+             self.muted = True
+             pg.mixer.fadeout(400)
+diff --git a/src/scp/bullets.py b/src/scp/bullets.py
+index f55e2dc..44b1e35 100644
+--- a/src/scp/bullets.py
++++ b/src/scp/bullets.py
+@@ -1,3 +1,5 @@
++"""The bullets the player fires."""
++
+ import math
+ 
+ import pygame as pg
+@@ -8,7 +10,7 @@ STEP = 8
+ 
+ 
+ class Bullet(Sprite):
+-    """A bullet fired by the player that fires in a straight line until it hits something."""
++    """A bullet that flies in a straight line until it hits something."""
+ 
+     def __init__(self, solid_rects, bounds, enemies, speed=100, **kwargs):
+         """Initialize the bullet.
+@@ -16,6 +18,7 @@ class Bullet(Sprite):
+         Args:
+             solid_rects: Rects that stop the bullet.
+             bounds: Rect of the play area.
++            enemies: Group of enemies the bullet can hit.
+             speed: Movement speed in pixels per frame.
+             **kwargs: Passed to 'Sprite.__init__' (for example 'groups',
+                 'image', 'position' and 'orientation').
+@@ -29,10 +32,9 @@ class Bullet(Sprite):
+         self.pos = pg.Vector2(self.rect.center)
+ 
+     def update(self):
+-        """Move forward in small steps until the frame's distance is covered.
++        """Move forward in small steps until the distance for this frame is covered.
+ 
+-        The bullet is removed if it hits an enemy or a wall, or goes out of
+-        bounds.
++        The bullet is removed if it hits an enemy or a wall, or leaves the play area.
+         """
+         steps = max(1, math.ceil(self.velocity.length() / STEP))
+         for i in range(steps + 1):
+diff --git a/src/scp/camera.py b/src/scp/camera.py
+index aee0ebf..4f465db 100644
+--- a/src/scp/camera.py
++++ b/src/scp/camera.py
+@@ -1,23 +1,68 @@
++"""A scrolling camera that follows a position in the world."""
++
+ import pygame as pg
+ 
+ 
+ class Camera:
++    """A view into the world that follows a target.
++
++    Attributes:
++        view: Size of the screen as a 'pg.Vector2'.
++        world: Size of the world as a 'pg.Vector2'.
++        offset: World position of the top-left corner of the screen.
++    """
++
+     def __init__(self, view_size, world_size):
++        """Initialize the camera.
++
++        Args:
++            view_size: (width, height) of the screen.
++            world_size: (width, height) of the world.
++        """
+         self.view = pg.Vector2(view_size)
+         self.world = pg.Vector2(world_size)
+         self.offset = pg.Vector2(0, 0)
+ 
+     def follow(self, target):
++        """Center the view on a position without going outside the world.
++
++        Args:
++            target: (x, y) world position to follow.
++        """
+         offset = pg.Vector2(target) - self.view / 2
+         offset.x = max(0, min(offset.x, self.world.x - self.view.x))
+         offset.y = max(0, min(offset.y, self.world.y - self.view.y))
+         self.offset = offset
+ 
+     def apply(self, rect):
++        """Move a rect from world coordinates to screen coordinates.
++
++        Args:
++            rect: A 'pg.Rect' in world coordinates.
++
++        Returns:
++            A moved copy of the rect.
++        """
+         return rect.move(-round(self.offset.x), -round(self.offset.y))
+ 
+     def to_screen(self, point):
++        """Convert a world position to a screen position.
++
++        Args:
++            point: (x, y) in world coordinates.
++
++        Returns:
++            The position on the screen as a 'pg.Vector2'.
++        """
+         return pg.Vector2(point) - self.offset
+ 
+     def to_world(self, point):
++        """Convert a screen position to a world position.
++
++        Args:
++            point: (x, y) in screen coordinates, for example the mouse position.
++
++        Returns:
++            The position in the world as a 'pg.Vector2'.
++        """
+         return pg.Vector2(point) + self.offset
+diff --git a/src/scp/display.py b/src/scp/display.py
+index 50f8227..fde3285 100644
+--- a/src/scp/display.py
++++ b/src/scp/display.py
+@@ -1,8 +1,28 @@
++"""The game window and how the game surface is scaled to fit it."""
++
+ import pygame as pg
+ 
+ 
+ class Display:
++    """The game window.
++
++    The game draws on a surface with a fixed size, which 'present' scales to fit
++    the window.
++
++    Attributes:
++        size: (width, height) of the game surface.
++        fullscreen: Whether the window is fullscreen.
++        game_surface: The fixed-size surface everything is drawn on.
++        window: The window surface.
++    """
++
+     def __init__(self, size, fullscreen=False):
++        """Initialize the display and open the window.
++
++        Args:
++            size: (width, height) of the game surface.
++            fullscreen: Open the window in fullscreen.
++        """
+         self.size = size
+         self.fullscreen = fullscreen
+ 
+@@ -12,21 +32,22 @@ class Display:
+         self._create_window()
+ 
+     def _create_window(self):
++        """Open the window, fullscreen or as a resizable 1280x720 window."""
+         if self.fullscreen:
+             self.window = pg.display.set_mode((0, 0), pg.FULLSCREEN)
+         else:
+             self.window = pg.display.set_mode((1280, 720), pg.RESIZABLE)
+ 
+     def toggle_fullscreen(self):
++        """Switch between fullscreen and a window."""
+         self.fullscreen = not self.fullscreen
+         self._create_window()
+ 
+     def present(self):
+-        """Scale and display the game surface in the current window.
++        """Draw the game surface in the window, scaled to fit.
+ 
+-        Scales the fixed-resolution game surface to fit the window while
+-        preserving its aspect ratio. Centers the scaled image and fills
+-        the remaining space with black bars when necessary.
++        The game surface keeps its shape when it is scaled. It is placed in the
++        middle of the window, and any empty space is filled with black bars.
+         """
+ 
+         # black out the entire window/screen.
+diff --git a/src/scp/doors.py b/src/scp/doors.py
+index 1bf893e..609e467 100644
+--- a/src/scp/doors.py
++++ b/src/scp/doors.py
+@@ -1,3 +1,5 @@
++"""Doors that can be opened and closed, and doors that need keycards."""
++
+ import math
+ 
+ import pygame as pg
+@@ -9,9 +11,29 @@ OPEN_COLOUR = (86, 91, 102)
+ 
+ 
+ class Door(Sprite):
++    """A door that blocks movement while it is closed.
++
++    Attributes:
++        solid: Rect that blocks movement while the door is closed.
++        solid_rects: Shared list of blocking rects. The door adds and removes
++            its own rect.
++        closed_image: Image shown while the door is closed.
++        open_image: Image shown while the door is open.
++        is_open: Whether the door is open.
++    """
++
+     _layer = Layer.items
+ 
+     def __init__(self, area, solid_rects, open_image, **kwargs):
++        """Initialize the door and make it block movement.
++
++        Args:
++            area: 'pg.Rect' that the door covers.
++            solid_rects: Shared list of rects that block movement. The door adds
++                its own rect to it.
++            open_image: Surface shown while the door is open.
++            **kwargs: Passed to 'Sprite.__init__' (for example 'groups' and 'image').
++        """
+         super().__init__(**kwargs)
+         self.rect.topleft = area.topleft
+         self.solid = pg.Rect(area)
+@@ -23,6 +45,16 @@ class Door(Sprite):
+ 
+     @classmethod
+     def create(cls, area, groups, solid_rects):
++        """Create a door with placeholder graphics.
++
++        Args:
++            area: 'pg.Rect' that the door covers.
++            groups: Sprite groups to add the door to.
++            solid_rects: Shared list of rects that block movement.
++
++        Returns:
++            The new 'Door'.
++        """
+         closed = pg.Surface(area.size)
+         closed.fill(CLOSED_COLOUR)
+         opened = pg.Surface(area.size, pg.SRCALPHA)
+@@ -37,11 +69,28 @@ class Door(Sprite):
+         )
+ 
+     def distance_to(self, point):
++        """Get the distance from a point to the door.
++
++        Args:
++            point: (x, y) position.
++
++        Returns:
++            The distance in pixels, or 0 if the point is inside the door.
++        """
+         dx = max(self.solid.left - point[0], 0, point[0] - self.solid.right)
+         dy = max(self.solid.top - point[1], 0, point[1] - self.solid.bottom)
+         return math.hypot(dx, dy)
+ 
+     def toggle(self, blocker=None):
++        """Open the door if it is closed, and close it if it is open.
++
++        Args:
++            blocker: Rect that stops the door from closing if they overlap, for
++                example the player's hitbox.
++
++        Returns:
++            True if the door changed, False if the blocker stopped it closing.
++        """
+         if self.is_open:
+             if blocker is not None and blocker.colliderect(self.solid):
+                 return False
+@@ -54,6 +103,11 @@ class Door(Sprite):
+         return True
+ 
+     def interact(self, player):
++        """Open or close the door for the player.
++
++        Args:
++            player: The 'Player' using the door.
++        """
+         self.toggle(player.hitbox)
+ 
+ 
+@@ -61,9 +115,26 @@ LOCKED_COLOUR = (90, 30, 30)
+ 
+ 
+ class LockedDoor(Door):
++    """A door that needs keycards before it can be opened.
++
++    Attributes:
++        required_cards: The 'CardId' values the player must have.
++        unlocked_image: Closed-door image shown after unlocking.
++        locked_message: Text shown when the player is missing cards.
++        locked: Whether the door is still locked.
++    """
++
+     def __init__(
+         self, required_cards, unlocked_image, locked_message="It's locked.", **kwargs
+     ):
++        """Initialize the locked door.
++
++        Args:
++            required_cards: The 'CardId' values the player must have.
++            unlocked_image: Closed-door image shown after unlocking.
++            locked_message: Text shown when the player is missing cards.
++            **kwargs: Passed to 'Door.__init__'.
++        """
+ 
+         super().__init__(**kwargs)
+         self.required_cards = frozenset(required_cards)
+@@ -75,6 +146,18 @@ class LockedDoor(Door):
+     def create(
+         cls, area, groups, solid_rects, required_cards, locked_message="It's locked."
+     ):
++        """Create a locked door with placeholder graphics.
++
++        Args:
++            area: 'pg.Rect' that the door covers.
++            groups: Sprite groups to add the door to.
++            solid_rects: Shared list of rects that block movement.
++            required_cards: The 'CardId' values the player must have.
++            locked_message: Text shown when the player is missing cards.
++
++        Returns:
++            The new 'LockedDoor'.
++        """
+         locked = pg.Surface(area.size)
+         locked.fill(LOCKED_COLOUR)
+         unlocked = pg.Surface(area.size)
+@@ -94,12 +177,21 @@ class LockedDoor(Door):
+         )
+ 
+     def unlock(self):
++        """Unlock the door. It works like a normal door after this."""
+         self.locked = False
+         self.closed_image = self.unlocked_image
+         if not self.is_open:
+             self.image = self.closed_image
+ 
+     def interact(self, player):
++        """Unlock and open the door if the player has all the cards.
++
++        Args:
++            player: The 'Player' using the door.
++
++        Returns:
++            A message to show the player, or None if there is none.
++        """
+         if not self.locked:
+             return super().interact(player)
+ 
+diff --git a/src/scp/effects.py b/src/scp/effects.py
+index fee63a9..ec468bf 100644
+--- a/src/scp/effects.py
++++ b/src/scp/effects.py
+@@ -1,3 +1,5 @@
++"""Full-screen effects: the jumpscare, the death screen and the fade to black."""
++
+ import random
+ 
+ import pygame as pg
+@@ -24,7 +26,7 @@ def draw_jumpscare(screen, timer):
+ def play_death_screen(screen, present, fps):
+     """Show heartbeat shake, static and screen tears, then fade to black.
+ 
+-    This blocks until the effect is over.
++    The game waits here until the effect is over.
+ 
+     Args:
+         screen: The surface to draw on. Its current contents are the
+@@ -74,7 +76,9 @@ def play_death_screen(screen, present, fps):
+ 
+ 
+ def fade_to_black(screen, present, fps, frames=30):
+-    """Fade the current screen to black. Blocks until the fade is done.
++    """Fade the current screen to black.
++
++    The game waits here until the fade is done.
+ 
+     Args:
+         screen: The surface to draw on. Its current contents are faded.
+diff --git a/src/scp/factory.py b/src/scp/factory.py
+index ff98c44..0c57d03 100644
+--- a/src/scp/factory.py
++++ b/src/scp/factory.py
+@@ -1,3 +1,5 @@
++"""Creates sprites and adds them to the right groups."""
++
+ from dataclasses import dataclass, field
+ 
+ import pygame as pg
+@@ -12,9 +14,10 @@ class SpriteFactory:
+ 
+     Attributes:
+         layers: Group that is updated and drawn every frame.
+-        bullets: Group holding only bullets, used for collision checks against
+-            enemies.
++        bullets: Group with only the bullets.
++        solid_rects: Rects that stop bullets and monsters.
+         bounds: Rect of the play area.
++        enemies: Group with only the enemies that bullets can hit.
+     """
+ 
+     layers: pg.sprite.LayeredUpdates
+@@ -33,8 +36,8 @@ class SpriteFactory:
+         """Create a bullet and add it to 'layers' and 'bullets'.
+ 
+         Args:
+-            position: (x, y) pixel position where the bullets starts.
+-            angle: Direction in degrees, counter-clockwise, 0 = right.
++            position: (x, y) pixel position where the bullet starts.
++            angle: Direction in degrees. 0 is right, and it turns counter-clockwise.
+ 
+         Returns:
+             The new 'Bullet'.
+diff --git a/src/scp/game.py b/src/scp/game.py
+index 2776351..1ceaba9 100644
+--- a/src/scp/game.py
++++ b/src/scp/game.py
+@@ -1,3 +1,5 @@
++"""The game object. It sets up the window and assets, owns the screens and runs them."""
++
+ from dataclasses import dataclass, field
+ 
+ import pygame as pg
+@@ -40,20 +42,24 @@ SCREENRECT = pg.Rect(0, 0, TILE_WIDTH * TILES_X, TILE_HEIGHT * TILES_Y)
+ 
+ @dataclass
+ class ScpGame:
+-    """The game: shared state display, and the loop for each screen.
++    """The game. It owns the display, the shared state and the screens.
+ 
+-    Create instances with 'ScpGame.create', which also runs 'init'. Then
+-    call 'start_game' to enter the main menu.
++    Create it with 'ScpGame.create', which also runs 'init'. Then call
++    'start_game' to open the main menu.
+ 
+     Attributes:
+-        screen: The surface the game draws onto. None until 'init' runs.
++        screen: The surface the game draws on. None until 'init' runs.
+         screen_rect: Size and position of the game area in pixels.
+-        fullscreen: Whether the display starts in fullscreen mode.
+-        state: The current 'GameState'. Loops watch this to know when to stop.
+-        game_menu: Loop for the main menu. Set by 'init'.
+-        game_playing: Loop for the gameplay. Set by 'init'.
+-        display: Display wrapper that presents the game surface and toggles
+-        fullscreen. Created by 'init'.
++        fullscreen: Whether the game starts in fullscreen.
++        state: The current 'GameState'. The screens check it to know when to stop.
++        intro_seen: Whether the intro has been shown.
++        game_menu: Screen for the main menu. Set by 'init'.
++        game_playing: Screen for the gameplay. Set by 'new_game'.
++        game_pause: Screen for the pause menu. Set by 'init'.
++        game_ending: Screen for the ending. Set by 'init'.
++        game_intro: Screen for the intro. Set by 'init'.
++        display: The 'Display' that shows the game surface in the window.
++            Set by 'init'.
+     """
+ 
+     screen: pg.Rect
+@@ -69,15 +75,14 @@ class ScpGame:
+ 
+     @classmethod
+     def create(cls, fullscreen=False):
+-        """Create a game and initialize pygame, the display, and assets.
++        """Create a game and start pygame, the display and the assets.
+ 
+         Args:
+-            fullscreen: Whether to start in fullscreen mode. The default
+-            starts in windowed.
++            fullscreen: Whether to start in fullscreen. The default is a window.
+ 
+         Returns:
+-            A fully initialized 'ScpGame', in the 'GameState.initialized'
+-            state and ready for 'start_game'.
++            A ready 'ScpGame' in the 'GameState.initialized' state. Call
++            'start_game' to run it.
+         """
+         game = cls(
+             screen=None,
+@@ -97,12 +102,24 @@ class ScpGame:
+         self.state = new_state
+ 
+     def assert_state_is(self, *expected_states: GameState):
++        """Raise an error if the game is not in one of the expected states.
++
++        Args:
++            *expected_states: The 'GameState' values that are allowed.
++
++        Raises:
++            StateError: If the current state is not one of them.
++        """
+         if self.state not in expected_states:
+             raise StateError(
+                 f"Expected the state to be one of {expected_states} not {self.state}"
+             )
+ 
+     def init(self):
++        """Start pygame, open the window, load the assets and create the screens.
++
++        Must be called in the 'initializing' state. The game is 'initialized' after.
++        """
+         self.assert_state_is(GameState.initializing)
+         pg.init()
+ 
+@@ -317,11 +334,16 @@ class ScpGame:
+         )
+ 
+     def start_game(self):
++        """Open the main menu and run the game until the player quits.
++
++        Must be called in the 'initialized' state.
++        """
+         self.assert_state_is(GameState.initialized)
+         self.set_state(GameState.main_menu)
+         self.loop()
+ 
+     def loop(self):
++        """Run the screen that matches the current state, until the game quits."""
+         while self.state != GameState.quitting:
+             if self.state == GameState.main_menu:
+                 self.game_menu.loop()
+@@ -336,4 +358,5 @@ class ScpGame:
+         self.quit()
+ 
+     def quit(self):
++        """Shut down pygame."""
+         pg.quit()
+diff --git a/src/scp/game_loop.py b/src/scp/game_loop.py
+index 74adccf..c1568db 100644
+--- a/src/scp/game_loop.py
++++ b/src/scp/game_loop.py
+@@ -1,3 +1,5 @@
++"""The screens of the game: menu, intro, gameplay, pause and ending."""
++
+ from dataclasses import dataclass
+ from typing import TYPE_CHECKING
+ 
+@@ -31,9 +33,9 @@ def create_surface(size, flags=pg.SRCALPHA):
+     """Create a blank surface.
+ 
+     Args:
+-        size: (width, height) of the surface in pixels
++        size: (width, height) of the surface in pixels.
+         flags: Pygame surface flags. The default gives the surface a
+-            per-pixel alpha channel so it can be drawn with transparency.
++            per-pixel alpha channel, so it can be drawn with transparency.
+ 
+     Returns:
+         A new, fully transparent 'pg.Surface'.
+@@ -43,19 +45,20 @@ def create_surface(size, flags=pg.SRCALPHA):
+ 
+ @dataclass
+ class GameLoop:
+-    """Base class for a screen's event handling and main loop.
++    """Base class for the event handling and main loop of a screen.
+ 
+     Attributes:
+-        game: Game object that provides the screen, the display wrapper, and the shared game state.
++        game: The 'ScpGame' that provides the screen, the display and the
++            game state.
+     """
+ 
+     game: "ScpGame"
+ 
+     def handle_events(self):
+-        """Process all pending pygame events.
++        """Process all waiting pygame events.
+ 
+-        Handles all the shared quit and fullscreen keys, then passes every event
+-        to 'handle_event' so subclasses can react to it as well.
++        Handles the keys that every screen shares (quit and fullscreen), then
++        passes each event to 'handle_event' so the screen can react to it too.
+         """
+         for event in pg.event.get():
+             if event.type == pg.QUIT:
+@@ -74,21 +77,28 @@ class GameLoop:
+         self.set_state(GameState.quitting)
+ 
+     def loop(self):
++        """Handle events until the game quits. Screens override this to draw."""
+         while self.state != GameState.quitting:
+             self.handle_events()
+ 
+     def handle_event(self, event):
+-        """Handle a single event. Override in subclasses.
++        """Handle a single event. Screens override this.
+ 
+         Args:
+-            event: The pygame event to handle
++            event: The pygame event to handle.
+         """
+ 
+     def set_state(self, new_state):
++        """Change the state of the game.
++
++        Args:
++            new_state: A 'GameState' value.
++        """
+         self.game.set_state(new_state)
+ 
+     @property
+     def screen(self):
++        """The surface everything is drawn on."""
+         return self.game.screen
+ 
+     @property
+@@ -123,6 +133,12 @@ class GameMenu(GameLoop):
+             clock.tick(DESIRED_FPS)
+ 
+     def _draw(self, title_font, item_font):
++        """Draw the title and the menu items.
++
++        Args:
++            title_font: Font for the title.
++            item_font: Font for the menu items.
++        """
+         centre_x = self.screen.get_width() // 2
+ 
+         title = title_font.render("SCP: MOLE RAT", True, SELECTED_COLOUR)
+@@ -140,7 +156,7 @@ class GameMenu(GameLoop):
+                 pg.draw.rect(self.screen, colour, marker)
+ 
+     def handle_event(self, event):
+-        """Move the selection or activate the highlighted item.
++        """Move the selection or use the chosen item.
+ 
+         Args:
+             event: The pygame event to handle.
+@@ -171,9 +187,10 @@ class GameMenu(GameLoop):
+ 
+ 
+ class GameIntro(GameLoop):
+-    """One-time briefing shown when the game is first launched."""
++    """The intro, shown the first time the game starts."""
+ 
+     def loop(self):
++        """Show the intro until the player continues."""
+         clock = pg.time.Clock()
+         title_font = pg.font.Font(None, 64)
+         body_font = pg.font.Font(None, 36)
+@@ -232,9 +249,15 @@ class GameIntro(GameLoop):
+             clock.tick(DESIRED_FPS)
+ 
+     def on_escape(self):
++        """Skip the intro and start playing."""
+         self.set_state(GameState.game_playing)
+ 
+     def handle_event(self, event):
++        """Fade out and start playing when Enter, Space or Esc is pressed.
++
++        Args:
++            event: The pygame event to handle.
++        """
+         if event.type == pg.KEYDOWN and event.key in (
+             pg.K_RETURN,
+             pg.K_SPACE,
+@@ -266,6 +289,12 @@ class GamePause(GameLoop):
+             clock.tick(DESIRED_FPS)
+ 
+     def _draw(self, title_font, item_font):
++        """Draw the pause title and the menu items.
++
++        Args:
++            title_font: Font for the title.
++            item_font: Font for the menu items.
++        """
+         centre_x = self.screen.get_width() // 2
+         title = title_font.render("PAUSED", True, SELECTED_COLOUR)
+         self.screen.blit(title, title.get_rect(center=(centre_x, 300)))
+@@ -275,9 +304,15 @@ class GamePause(GameLoop):
+             self.screen.blit(text, text.get_rect(center=(centre_x, 450 + i * 70)))
+ 
+     def on_escape(self):
++        """Resume the game."""
+         self.set_state(GameState.game_playing)
+ 
+     def handle_event(self, event):
++        """Move the selection and activate the chosen menu item.
++
++        Args:
++            event: The pygame event to handle.
++        """
+         if event.type != pg.KEYDOWN:
+             return
+         if event.key in (pg.K_UP, pg.K_w):
+@@ -318,9 +353,15 @@ class GamePlaying(GameLoop):
+ 
+     @property
+     def mouse_position(self):
++        """The mouse position on the screen."""
+         return pg.mouse.get_pos()
+ 
+     def loop(self):
++        """Run the game until the state changes.
++
++        Starts the sound first. Afterwards the sound is paused if the game was
++        paused, and stopped otherwise.
++        """
+         clock = pg.time.Clock()
+         font = pg.font.Font(None, 28)
+         self.soundscape.start()
+@@ -405,14 +446,14 @@ class GamePlaying(GameLoop):
+                 return
+ 
+     def _die(self):
+-        """Throw away this run and go back to the main menu."""
++        """End the run: show the death screen, set up a new game and go to the main menu."""
+         self.soundscape.stop()
+         play_death_screen(self.screen, self.game.display.present, DESIRED_FPS)
+         self.game.new_game()
+         self.set_state(GameState.main_menu)
+ 
+     def _draw_noise(self, font):
+-        """Placeholder for sound: text that gets brighter the closer you are."""
++        """Draw text that gets brighter the closer you are to a lurker."""
+         loudness = max(
+             (m.loudness(self.player.hitbox.center) for m in self.lurkers),
+             default=0,
+@@ -423,7 +464,7 @@ class GamePlaying(GameLoop):
+             self.screen.blit(text, (20, 20))
+ 
+     def _draw_note(self):
+-        """Full-screen paper overlay for a document."""
++        """Draw the open note as a sheet of paper over the game."""
+         width, height = self.screen.get_size()
+         overlay = pg.Surface((width, height), pg.SRCALPHA)
+         overlay.fill((0, 0, 0, 180))
+@@ -453,12 +494,20 @@ class GamePlaying(GameLoop):
+         self.screen.blit(paper, paper.get_rect(center=(width // 2, height // 2)))
+ 
+     def on_escape(self):
++        """Close the note that is open, or pause the game."""
+         if self.note_body is not None:
+             self.note_body = None
+             return
+         self.set_state(GameState.paused)
+ 
+     def handle_event(self, event):
++        """Handle one event: shooting, interacting and the playtesting keys.
++
++        While a note is open, only the keys that close it do anything.
++
++        Args:
++            event: The pygame event to handle.
++        """
+         if self.note_body is not None:
+             if event.type == pg.KEYDOWN and event.key in (
+                 pg.K_e,
+@@ -484,6 +533,7 @@ class GamePlaying(GameLoop):
+                 self._interact()
+ 
+     def _interact(self):
++        """Use the nearest door, keycard or note within reach of the player."""
+         pos = self.player.hitbox.center
+         nearby = [d for d in self.interactables if d.distance_to(pos) <= REACH]
+         if nearby:
+@@ -498,6 +548,12 @@ class GamePlaying(GameLoop):
+                 self.show_message(result)
+ 
+     def show_message(self, text, frames=180):
++        """Show a short message at the bottom of the screen.
++
++        Args:
++            text: The message.
++            frames: How many frames to show it for.
++        """
+         self.message = text
+         self.message_timer = frames
+ 
+@@ -541,9 +597,15 @@ class GameEnding(GameLoop):
+             clock.tick(DESIRED_FPS)
+ 
+     def on_escape(self):
++        """Go back to the main menu."""
+         self.set_state(GameState.main_menu)
+ 
+     def handle_event(self, event):
++        """Start a new game and go to the main menu when Enter, Space or Esc is pressed.
++
++        Args:
++            event: The pygame event to handle.
++        """
+         if event.type == pg.KEYDOWN and event.key in (
+             pg.K_RETURN,
+             pg.K_SPACE,
+diff --git a/src/scp/grid.py b/src/scp/grid.py
+index 93aa7c4..62f7bbb 100644
+--- a/src/scp/grid.py
++++ b/src/scp/grid.py
+@@ -1,3 +1,5 @@
++"""Grid helpers: converting between pixel positions and tiles."""
++
+ from dataclasses import dataclass, field
+ from typing import Optional
+ 
+@@ -25,10 +27,10 @@ def get_grid_rect(gx, gy):
+ 
+ 
+ def tile_positions():
+-    """Iterate over every cell in the grid, row by row.
++    """Go through every cell in the grid, row by row.
+ 
+     Yields:
+-        A tuple '(gy, gx, x, y)': the cell's row and column, followed by
++        A tuple '(gy, gx, x, y)': the row and column of the cell, followed by
+         the pixel position of its top-left corner.
+     """
+     for y in range(TILES_Y):
+@@ -37,10 +39,10 @@ def tile_positions():
+ 
+ 
+ def get_tile_positions(position):  # TODO Check for bounds before indexing
+-    """Convert a pixel position to the grid cell that contains it.
++    """Find the grid cell that contains a pixel position.
+ 
+     Args:
+-        position: (x, y) pixel position, for example the mouse positions.
++        position: (x, y) pixel position, for example the mouse position.
+ 
+     Returns:
+         A tuple '(gx, gy)' with the column and row of the cell.
+@@ -54,10 +56,10 @@ def create_tile_map(default_value=None) -> list:
+ 
+     Args:
+         default_value: Value placed in every cell. The default leaves each
+-        cell empty.
++            cell empty.
+ 
+     Returns:
+-        A list of 'TILES_Y' rows, each with 'TILES_X' entries, indexed as
++        A list of 'TILES_Y' rows, each with 'TILES_X' entries. Use it as
+         '[gy][gx]'.
+     """
+     return [[default_value for _ in range(TILES_X)] for _ in range(TILES_Y)]
+@@ -67,12 +69,11 @@ def create_tile_map(default_value=None) -> list:
+ class GridTile:
+     """A tile in the grid, linked to its four neighbours.
+ 
+-    The neighbours links allow walking the grid from one tile to the next
+-    without going through coordinates.
++    The links let you move from one tile to the next without using coordinates.
+ 
+     Attributes:
+         tile: The sprite drawn for this tile.
+-        Positions: Grid positions of the tile as (gx, gy).
++        position: Position of the tile in the grid, as (gx, gy).
+         east: Neighbour at gx + 1, or None if there is none.
+         west: Neighbour at gx - 1, or None if there is none.
+         north: Neighbour at gy - 1, or None if there is none.
+diff --git a/src/scp/keycards.py b/src/scp/keycards.py
+index ca3de46..8a3f316 100644
+--- a/src/scp/keycards.py
++++ b/src/scp/keycards.py
+@@ -1,3 +1,5 @@
++"""Keycards that the player picks up to open locked doors."""
++
+ import enum
+ import math
+ 
+@@ -7,6 +9,8 @@ from scp.sprites import Layer, Sprite
+ 
+ 
+ class CardId(enum.Enum):
++    """Identifies each keycard."""
++
+     guard = "guard"
+     records = "records"
+ 
+@@ -23,14 +27,36 @@ CARD_COLOURS = {
+ 
+ 
+ class Keycard(Sprite):
++    """A keycard lying on the map.
++
++    Attributes:
++        card_id: The 'CardId' of this card.
++    """
++
+     _layer = Layer.items
+ 
+     def __init__(self, card_id, **kwargs):
++        """Initialize the keycard.
++
++        Args:
++            card_id: The 'CardId' of this card.
++            **kwargs: Passed to 'Sprite.__init__'.
++        """
+         super().__init__(**kwargs)
+         self.card_id = card_id
+ 
+     @classmethod
+     def create(cls, card_id, position, groups):
++        """Create a keycard with placeholder graphics.
++
++        Args:
++            card_id: The 'CardId' of the card.
++            position: (x, y) position of the center of the card.
++            groups: Sprite groups to add the card to.
++
++        Returns:
++            The new 'Keycard'.
++        """
+         surface = pg.Surface((20, 14))
+         surface.fill(CARD_COLOURS[card_id])
+         pg.draw.rect(surface, (20, 20, 20), surface.get_rect(), 1)
+@@ -42,11 +68,27 @@ class Keycard(Sprite):
+         )
+ 
+     def distance_to(self, point):
++        """Get the distance from a point to the card.
++
++        Args:
++            point: (x, y) position.
++
++        Returns:
++            The distance in pixels, or 0 if the point is on the card.
++        """
+         dx = max(self.rect.left - point[0], 0, point[0] - self.rect.right)
+         dy = max(self.rect.top - point[1], 0, point[1] - self.rect.bottom)
+         return math.hypot(dx, dy)
+ 
+     def interact(self, player):
++        """Pick up the card.
++
++        Args:
++            player: The 'Player' picking it up.
++
++        Returns:
++            A message to show the player.
++        """
+         player.add_card(self.card_id)
+         self.kill()
+         return f"Picked up: {CARD_NAMES[self.card_id]}"
+diff --git a/src/scp/level.py b/src/scp/level.py
+index e0f7351..b77abdb 100644
+--- a/src/scp/level.py
++++ b/src/scp/level.py
+@@ -1,3 +1,5 @@
++"""The map: walls, doors, props, lights and where the monsters spawn."""
++
+ import random
+ 
+ import pygame as pg
+@@ -111,7 +113,18 @@ FLASH_MONSTER_ROOM_SPAWNS = {
+ 
+ 
+ def get_flash_monster_spawns(count=10, rng=None, room_chance=0.20):
+-    """Select multiple unique monster spawn positions."""
++    """Pick spawn positions for the flash monsters.
++
++    Most monsters spawn in the open areas, and a few in the rooms.
++
++    Args:
++        count: How many positions to pick.
++        rng: A 'random.Random', or None to use the default random generator.
++        room_chance: Share of the monsters that spawn in rooms, from 0 to 1.
++
++    Returns:
++        A shuffled list of (x, y) positions, with no repeats.
++    """
+ 
+     if rng is None:
+         rng = random
+@@ -143,13 +156,13 @@ def get_flash_monster_spawns(count=10, rng=None, room_chance=0.20):
+ 
+ 
+ def get_lurker_spawns(count, taken, start, rng=None, min_distance=600):
+-    """Select spawn positions for the invisible monsters.
++    """Pick spawn positions for the invisible monsters.
+ 
+     Args:
+         count: How many positions to pick.
+         taken: Positions already used by other monsters.
+         start: The player's start position.
+-        rng: A `random.Random`, or None for the shared one.
++        rng: A 'random.Random', or None to use the default random generator.
+         min_distance: Closest a monster may be to the start, in pixels.
+     """
+     rng = rng or random
+@@ -162,14 +175,14 @@ def get_lurker_spawns(count, taken, start, rng=None, min_distance=600):
+ 
+ 
+ def weather(surface, area, rng, density=1.0, strength=14):
+-    """Make whatever is already drawn in `area` look worn and dirty.
++    """Make whatever is already drawn in 'area' look worn and dirty.
+ 
+     Args:
+         surface: Surface to draw on.
+-        area: Rect to weather. Nothing outside it is touched.
+-        rng: A `random.Random`, so the result is repeatable.
++        area: Rect to make dirty. Nothing outside it is touched.
++        rng: A 'random.Random', so the result is always the same.
+         density: How many patches. 1.0 is about one per 150 pixels.
+-        strength: How visible the patches are (alpha, 0-255).
++        strength: How visible the patches are (0-255, higher is more visible).
+     """
+     overlay = pg.Surface(area.size, pg.SRCALPHA)
+     for _ in range(int(area.width * area.height * density / 150)):
+@@ -185,14 +198,41 @@ def weather(surface, area, rng, density=1.0, strength=14):
+ 
+ 
+ def horizontal_wall(x, y, length):
++    """Create a wall that runs from left to right.
++
++    Args:
++        x: Left edge in pixels.
++        y: Top edge in pixels.
++        length: Length of the wall in pixels.
++
++    Returns:
++        The wall as a 'pg.Rect'.
++    """
+     return pg.Rect(x, y, length, WALL_THICKNESS)
+ 
+ 
+ def vertical_wall(x, y, length):
++    """Create a wall that runs from top to bottom.
++
++    Args:
++        x: Left edge in pixels.
++        y: Top edge in pixels.
++        length: Length of the wall in pixels.
++
++    Returns:
++        The wall as a 'pg.Rect'.
++    """
+     return pg.Rect(x, y, WALL_THICKNESS, length)
+ 
+ 
+ def create_walls():
++    """Create the rects of all the walls, including the outer walls.
++
++    The right outer wall has a gap at 'MAIN_ENTRANCE'.
++
++    Returns:
++        A list of 'pg.Rect'.
++    """
+     w, h = WORLD_RECT.size
+     t = WALL_THICKNESS
+     return [
+@@ -262,14 +302,39 @@ ROOMS = {
+ 
+ 
+ def horizontal_door(x, y, length):
++    """Create the area of a door in a wall that runs from left to right.
++
++    Args:
++        x: Left edge in pixels.
++        y: Top edge in pixels.
++        length: Width of the door in pixels.
++
++    Returns:
++        The door's area as a 'pg.Rect'.
++    """
+     return pg.Rect(x, y, length, DOOR_THICKNESS)
+ 
+ 
+ def vertical_door(x, y, length):
++    """Create the area of a door in a wall that runs from top to bottom.
++
++    Args:
++        x: Left edge in pixels.
++        y: Top edge in pixels.
++        length: Height of the door in pixels.
++
++    Returns:
++        The door's area as a 'pg.Rect'.
++    """
+     return pg.Rect(x, y, DOOR_THICKNESS, length)
+ 
+ 
+ def create_doors():
++    """Create the areas of all the doors.
++
++    Returns:
++        A list of 'pg.Rect'.
++    """
+     return [
+         # Upper rooms
+         horizontal_door(232, 1232, 168),
+@@ -337,9 +402,12 @@ WHEEL_COLOUR = (30, 30, 30)
+ 
+ 
+ def _draw_prop_shape(surface, kind, rect):
+-    """Draw a decorative hospital prop.
++    """Draw the shape of a hospital prop, with a small shadow.
+ 
+-    These props are purely visual and have no collision.
++    Args:
++        surface: Surface to draw on.
++        kind: The type of prop, a key of 'PROP_SIZES'.
++        rect: Where the prop goes.
+     """
+     # Subtle shadow
+     shadow = rect.move(5, 5)
+@@ -451,7 +519,15 @@ def _draw_prop_shape(surface, kind, rect):
+ 
+ 
+ def draw_prop(surface, kind, x, y, rng=None):
+-    """Draw a decorative prop with weathering."""
++    """Draw a prop and make it look worn and dirty.
++
++    Args:
++        surface: Surface to draw on.
++        kind: The type of prop, a key of 'PROP_SIZES'.
++        x: Left edge in pixels.
++        y: Top edge in pixels.
++        rng: A 'random.Random', or None for the same result every time.
++    """
+     if rng is None:
+         rng = random.Random(1)
+ 
+@@ -488,7 +564,7 @@ PROP_SIZES = {
+ 
+ 
+ def create_environment_props():
+-    """Return decorative hospital props as (type, x, y)."""
++    """Return the hospital props as a list of (type, x, y) tuples."""
+     return [
+         # North hall
+         ("desk", 100, 70),
+@@ -543,17 +619,33 @@ def create_environment_props():
+ 
+ 
+ def create_environment_prop_rects():
+-    """Return collision rectangles for environment props."""
++    """Return the rects of the props. They block movement."""
+     return [
+         pg.Rect(x, y, *PROP_SIZES[kind]) for kind, x, y in create_environment_props()
+     ]
+ 
+ 
+ def create_bed(x, y, length=160, width=296):
++    """Create the rect of a bed.
++
++    Args:
++        x: Left edge in pixels.
++        y: Top edge in pixels.
++        length: Size along the x axis in pixels.
++        width: Size along the y axis in pixels.
++
++    Returns:
++        The bed as a 'pg.Rect'.
++    """
+     return pg.Rect(x, y, length, width)
+ 
+ 
+ def create_props():
++    """Create the rects of the beds.
++
++    Returns:
++        A list of 'pg.Rect'.
++    """
+     return [
+         create_bed(420, 650),
+         create_bed(1020, 650),
+@@ -570,6 +662,11 @@ DOOR_LIGHT = {
+ 
+ 
+ def create_lights():
++    """Create the light sources: a green light at the main entrance and a red one at each door.
++
++    Returns:
++        A list of 'LightSource'.
++    """
+     lights = [
+         LightSource(
+             (MAIN_ENTRANCE.left - 48, MAIN_ENTRANCE.centery),
+@@ -585,6 +682,15 @@ def create_lights():
+ 
+ 
+ def render_level(size, walls):
++    """Draw the whole map on one surface.
++
++    Args:
++        size: (width, height) of the map in pixels.
++        walls: Not used. The walls are taken from 'create_walls'.
++
++    Returns:
++        A 'pg.Surface' with the floor, walls, beds and props.
++    """
+     surface = pg.Surface(size)
+     surface.fill(BACKGROUND_COLOUR)
+ 
+diff --git a/src/scp/lighting.py b/src/scp/lighting.py
+index ca18e7a..430f2fc 100644
+--- a/src/scp/lighting.py
++++ b/src/scp/lighting.py
+@@ -1,3 +1,5 @@
++"""The darkness over the screen, with light cut out of it."""
++
+ import math
+ from dataclasses import dataclass
+ 
+@@ -13,15 +15,17 @@ BLUR_SCALE = 4
+ 
+ 
+ def make_radial(radius, strength, power=2.0):
+-    """Create a round light around the player that fades out from the middle.
++    """Create a round light that fades out from the middle.
+ 
+     Args:
+         radius: Radius in pixels.
+-        strength: Alpha at the center (0-255); how much darkness it removes.
+-        power: Fall-off curve. Higher values concentrate light in the middle.
++        strength: Alpha at the center (0-255). It is how much darkness the
++            light removes.
++        power: How fast the light fades out. A higher value keeps the light
++            near the middle.
+ 
+     Returns:
+-        A 'pg.Surface' whose alpha is the light intensity.
++        A 'pg.Surface' whose alpha is the strength of the light.
+     """
+     surface = pg.Surface((radius * 2, radius * 2), pg.SRCALPHA)
+     for r in range(radius, 0, -2):
+@@ -31,15 +35,15 @@ def make_radial(radius, strength, power=2.0):
+ 
+ 
+ def make_cone(radius, half_angle, strength):
+-    """Create a flashlight cone, soft at the edges and far end.
++    """Create a flashlight beam that is soft at the edges and at the far end.
+ 
+     Args:
+-        radius: Radius in pixels.
+-        half_angle: Half the width of the cone, in degrees.
++        radius: Length of the beam in pixels.
++        half_angle: Half the width of the beam, in degrees.
+         strength: Alpha at the brightest point (0-255).
+ 
+     Returns:
+-        A 'pg.Surface' whose alpha is the light intensity.
++        A 'pg.Surface' whose alpha is the strength of the light.
+     """
+     small_r = radius // BLUR_SCALE
+     small = pg.Surface((small_r * 2, small_r * 2), pg.SRCALPHA)
+@@ -68,6 +72,12 @@ class Darkness:
+     """Covers the screen in darkness, with soft light cut out of it."""
+ 
+     def __init__(self, size, lights=()):
++        """Initialize the darkness.
++
++        Args:
++            size: (width, height) of the screen.
++            lights: The 'LightSource' lamps to draw.
++        """
+         self.surface = pg.Surface(size, pg.SRCALPHA)
+         self.glow = make_radial(GLOW_RADIUS, GLOW_STRENGTH)
+         self.cone = make_cone(FLASH_RANGE, FLASH_HALF_ANGLE, FLASH_STRENGTH)
+@@ -123,6 +133,19 @@ class Darkness:
+ 
+ @dataclass
+ class LightSource:
++    """A lamp in the world.
++
++    Attributes:
++        position: (x, y) world position.
++        radius: Radius of the glow in pixels.
++        colour: RGB colour of the glow.
++        strength: How strong the glow is at its center (0-255).
++        reveal: How much darkness the lamp removes (0-255), or 0 to leave the
++            area dark.
++        flicker: How much the lamp flickers, from 0 to 1.
++        sign: (width, height) of a lit sign drawn at the center, or None.
++    """
++
+     position: tuple
+     radius: int = 90
+     colour: tuple = (255, 255, 255)
+diff --git a/src/scp/main.py b/src/scp/main.py
+index 16c647a..6227acc 100644
+--- a/src/scp/main.py
++++ b/src/scp/main.py
+@@ -1,7 +1,10 @@
++"""Entry point of the game."""
++
+ from scp.game import ScpGame
+ 
+ 
+ def main():
++    """Create the game and run it."""
+     game = ScpGame.create()
+     game.start_game()
+ 
+diff --git a/src/scp/monsters.py b/src/scp/monsters.py
+index b369674..c3f1549 100644
+--- a/src/scp/monsters.py
++++ b/src/scp/monsters.py
+@@ -1,3 +1,5 @@
++"""The two enemies: one that chases while the flashlight is on, and an invisible one."""
++
+ import math
+ 
+ import pygame as pg
+@@ -36,6 +38,13 @@ class FlashMonster(Sprite):
+     _layer = Layer.enemies
+ 
+     def __init__(self, target, solid_rects, **kwargs):
++        """Initialize the monster.
++
++        Args:
++            target: The 'Player' the monster hunts.
++            solid_rects: Rects the monster cannot walk through.
++            **kwargs: Passed to 'Sprite.__init__'.
++        """
+         super().__init__(**kwargs)
+         self.target = target
+         self.solid_rects = solid_rects
+@@ -60,6 +69,17 @@ class FlashMonster(Sprite):
+ 
+     @classmethod
+     def create(cls, position, groups, target, solid_rects):
++        """Create a monster.
++
++        Args:
++            position: (x, y) position of the center of the monster.
++            groups: Sprite groups to add the monster to.
++            target: The 'Player' the monster hunts.
++            solid_rects: Rects the monster cannot walk through.
++
++        Returns:
++            The new 'FlashMonster'.
++        """
+         return cls.create_from_surface(
+             groups=groups,
+             surface=FLASH_MONSTER_IDLE[0],
+@@ -69,6 +89,10 @@ class FlashMonster(Sprite):
+         )
+ 
+     def update(self):
++        """Chase and attack the player, and pick the animation. Call once per frame.
++
++        The monster cannot do anything until its hit animation is over.
++        """
+         if self.animation_state == AnimationState.hit:
+             self.animate()  # stunned until the hit animation is over
+             if self.animation_state != AnimationState.stopped:
+@@ -109,6 +133,11 @@ class FlashMonster(Sprite):
+         )
+ 
+     def _set_state(self, state):
++        """Switch to a looping animation, unless it is already playing.
++
++        Args:
++            state: The 'AnimationState' to switch to.
++        """
+         if state != self.animation_state:
+             self.set_animation(
+                 state,
+@@ -117,6 +146,11 @@ class FlashMonster(Sprite):
+             )
+ 
+     def _show(self, surface):
++        """Show a surface as the monster's image, keeping its rotation.
++
++        Args:
++            surface: The surface to show, before it is rotated.
++        """
+         self.surface = surface
+         self._last_angle = None  # forces 'rotate' to redraw
+         self.rotate(self.orientation)
+@@ -155,7 +189,11 @@ class FlashMonster(Sprite):
+         self.rect.center = self.hitbox.center
+ 
+     def _attack(self):
+-        """Hurt the player on contact, at most once per cooldown."""
++        """Start an attack when the monster touches the player and the flashlight is on.
++
++        It can only attack once per cooldown. The damage is dealt when the attack
++        animation ends.
++        """
+         if self.cooldown > 0:
+             self.cooldown -= 1
+         elif (
+@@ -277,6 +315,12 @@ class LurkingMonster(Sprite):
+     _layer = Layer.enemies
+ 
+     def __init__(self, target, **kwargs):
++        """Initialize the monster.
++
++        Args:
++            target: The 'Player' whose flashlight can reveal the monster.
++            **kwargs: Passed to 'Sprite.__init__'.
++        """
+         super().__init__(**kwargs)
+         self.target = target
+         self.hitbox = pg.Rect(0, 0, 48, 48)
+@@ -289,6 +333,16 @@ class LurkingMonster(Sprite):
+ 
+     @classmethod
+     def create(cls, position, groups, target):
++        """Create a monster.
++
++        Args:
++            position: (x, y) position of the center of the monster.
++            groups: Sprite groups to add the monster to.
++            target: The 'Player' whose flashlight can reveal the monster.
++
++        Returns:
++            The new 'LurkingMonster'.
++        """
+         return cls.create_from_surface(
+             groups=groups,
+             surface=draw_lurker(),
+@@ -297,6 +351,7 @@ class LurkingMonster(Sprite):
+         )
+ 
+     def update(self):
++        """Show the monster for a short time when the flashlight hits it. Call once per frame."""
+         if self.target.lights(self.rect.center):
+             self.reveal_timer = REVEAL_FRAMES
+         elif self.reveal_timer > 0:
+@@ -305,6 +360,6 @@ class LurkingMonster(Sprite):
+         self.image = self.visible_image if visible else self.hidden_image
+ 
+     def loudness(self, point):
+-        """How loud the monster is at 'point', from 0 (silent) to 1."""
++        """How loud the monster is at 'point', from 0 (silent) to 1 (next to it)."""
+         distance = pg.Vector2(point).distance_to(self.rect.center)
+         return max(0.0, 1 - distance / NOISE_RANGE)
+diff --git a/src/scp/notes.py b/src/scp/notes.py
+index 792eea2..957bcfe 100644
+--- a/src/scp/notes.py
++++ b/src/scp/notes.py
+@@ -1,3 +1,5 @@
++"""Notes that the player can read."""
++
+ import math
+ 
+ import pygame as pg
+@@ -9,9 +11,24 @@ NOTE_OUTLINE = (40, 35, 25)
+ 
+ 
+ class Note(Sprite):
++    """A note lying on the map.
++
++    Attributes:
++        title: The title of the note.
++        body: The text of the note, as a list of lines.
++        read: Whether the player has read the note.
++    """
++
+     _layer = Layer.items
+ 
+     def __init__(self, title, body, **kwargs):
++        """Initialize the note.
++
++        Args:
++            title: The title of the note.
++            body: The text of the note, as a list of lines.
++            **kwargs: Passed to 'Sprite.__init__'.
++        """
+         super().__init__(**kwargs)
+         self.title = title
+         self.body = body
+@@ -19,6 +36,17 @@ class Note(Sprite):
+ 
+     @classmethod
+     def create(cls, title, body, position, groups):
++        """Create a note with placeholder graphics.
++
++        Args:
++            title: The title of the note.
++            body: The text of the note, as a list of lines.
++            position: (x, y) position of the center of the note.
++            groups: Sprite groups to add the note to.
++
++        Returns:
++            The new 'Note'.
++        """
+         surface = pg.Surface((28, 36))
+         surface.fill(NOTE_COLOUR)
+         pg.draw.rect(surface, NOTE_OUTLINE, surface.get_rect(), 2)
+@@ -33,10 +61,26 @@ class Note(Sprite):
+         )
+ 
+     def distance_to(self, point):
++        """Get the distance from a point to the note.
++
++        Args:
++            point: (x, y) position.
++
++        Returns:
++            The distance in pixels, or 0 if the point is on the note.
++        """
+         dx = max(self.rect.left - point[0], 0, point[0] - self.rect.right)
+         dy = max(self.rect.top - point[1], 0, point[1] - self.rect.bottom)
+         return math.hypot(dx, dy)
+ 
+     def interact(self, player):
++        """Mark the note as read.
++
++        Args:
++            player: The 'Player' reading it.
++
++        Returns:
++            A tuple '("NOTE", title, body)'. It tells the game loop to show the note.
++        """
+         self.read = True
+         return ("NOTE", self.title, self.body)
+diff --git a/src/scp/player.py b/src/scp/player.py
+index a8fa8cf..b67a045 100644
+--- a/src/scp/player.py
++++ b/src/scp/player.py
+@@ -1,3 +1,5 @@
++"""The player character."""
++
+ import math
+ 
+ import pygame as pg
+@@ -22,8 +24,8 @@ class Player(Sprite):
+         solid_rects: Rects the player cannot walk through, such as walls.
+         factory: Used to create bullets and other sprites the player spawns.
+         speed: Movement speed in pixels per frame.
+-        ammo: Rounds left in magazine.
+-        health: Remaining health points.
++        ammo: Rounds left in the magazine.
++        health: Hits the player can take before dying.
+         hitbox: Fixed-size rect used for wall collisions. 'rect' changes size
+             when the sprite rotates, so it is not used for collisions.
+     """
+@@ -59,16 +61,23 @@ class Player(Sprite):
+         )
+ 
+     def update(self):
++        """Move, turn, check the flashlight key and animate. Call once per frame."""
+         self._move()
+         self._turn()
+         self.flash_on = bool(pg.key.get_pressed()[pg.K_LSHIFT])
+         self.animate()
+ 
+     def _set_state(self, state):
++        """Switch to a looping animation, unless it is already playing.
++
++        Args:
++            state: The 'AnimationState' to switch to.
++        """
+         if state != self.animation_state:
+             self.set_animation(state, self.animations[state], loop=True)
+ 
+     def _move(self):
++        """Move with the arrow keys or WASD, one axis at a time so the player slides along walls."""
+         keys = pg.key.get_pressed()
+         right = keys[pg.K_d] or keys[pg.K_RIGHT]
+         left = keys[pg.K_a] or keys[pg.K_LEFT]
+@@ -107,6 +116,7 @@ class Player(Sprite):
+         self.rect.center = self.hitbox.center
+ 
+     def _turn(self):
++        """Turn with J and K, and update the aim angle."""
+         keys = pg.key.get_pressed()
+         turn = keys[pg.K_j] - keys[pg.K_k]
+         if turn:
+@@ -115,6 +125,7 @@ class Player(Sprite):
+         self.aim_angle = self.orientation + ART_ANGLE
+ 
+     def shoot(self):
++        """Fire a bullet from the gun and play the shot sound, if there is ammo left."""
+         if self.ammo > 0:
+             self.ammo -= 1
+             SOUNDS["shoot"].set_volume(SHOOT_VOLUME)
+@@ -130,6 +141,7 @@ class Player(Sprite):
+ 
+     @property
+     def flash_origin(self):
++        """The world position where the flashlight beam starts, as a 'pg.Vector2'."""
+         forward = pg.Vector2(1, 0).rotate(-self.aim_angle)
+         right = pg.Vector2(-forward.y, forward.x)
+         return (
+@@ -139,7 +151,14 @@ class Player(Sprite):
+         )
+ 
+     def lights(self, point):
+-        """Whether a point is inside the flash right now."""
++        """Check whether a point is lit by the flashlight right now.
++
++        Args:
++            point: (x, y) world position.
++
++        Returns:
++            True if the flashlight is on and the point is inside the beam.
++        """
+         if not self.flash_on:
+             return False
+         origin = self.flash_origin
+@@ -163,9 +182,9 @@ class Player(Sprite):
+         """Get the cards from 'required' that the player does not have.
+ 
+         Args:
+-            required: Iterable of 'Cardid'.
++            required: A list or set of 'CardId'.
+ 
+         Returns:
+-            A set of missing 'CardId'. Empty if the player has them all.
++            A set of the missing 'CardId'. It is empty if the player has them all.
+         """
+         return set(required) - self.cards
+diff --git a/src/scp/sprites.py b/src/scp/sprites.py
+index 0220e1f..524fd50 100644
+--- a/src/scp/sprites.py
++++ b/src/scp/sprites.py
+@@ -1,3 +1,5 @@
++"""The base sprite and its animation states and draw layers."""
++
+ import enum
+ from itertools import cycle
+ 
+@@ -7,6 +9,8 @@ from scp.asset_loader import IMAGE_SPRITES
+ 
+ 
+ class AnimationState(enum.Enum):
++    """The animations a sprite can be playing."""
++
+     stopped = "stopped"
+     walking = "walking"
+     dying = "dying"
+@@ -17,22 +21,32 @@ class AnimationState(enum.Enum):
+ 
+     @classmethod
+     def state_kill_sprite(cls, state):
++        """Check whether a sprite is removed when this animation ends.
++
++        Args:
++            state: The 'AnimationState' to check.
++
++        Returns:
++            True for 'dying' and 'exploding', otherwise False.
++        """
+         return state in (cls.exploding, cls.dying)
+ 
+ 
+ class Sprite(pg.sprite.Sprite):
+-    """A sprite with rotation, tile swapping, and collision mask support
+-
+-    Attribrutes:
+-        image: the surface currently drawn (already rotated).
+-        surface: The unrotated source surface.
+-        image_tiles: lookup of pre-loaded tile surfaces, keyed by (flipped_x, flipped_y, index). May be None.
+-        index: Tile index of the current image, or None if the sprite was created from a plain surface.
+-        rect: Position and size of the sprite (updated after rotation).
+-        mask: Collision mask generated from 'image'.
+-        orientation: Desired rotation in degrees (counter-clockwise)
+-        flipped_x = Whether the horizontal-flip tile variant is used.
+-        flipped_y = Whether the vertical-flip tile variant is used.
++    """A sprite that can rotate, swap images, animate and has a collision mask.
++
++    Attributes:
++        image: The surface that is drawn (already rotated).
++        surface: The source surface before rotation.
++        image_tiles: Pre-loaded tile surfaces, keyed by (flipped_x, flipped_y,
++            index). Can be None.
++        index: Tile index of the current image, or None if the sprite was made
++            from a plain surface.
++        rect: Position and size of the sprite. It is updated after rotation.
++        mask: Collision mask made from 'image'.
++        orientation: Rotation in degrees (counter-clockwise).
++        flipped_x: Whether the horizontally flipped tile is used.
++        flipped_y: Whether the vertically flipped tile is used.
+     """
+ 
+     @classmethod
+@@ -51,8 +65,8 @@ class Sprite(pg.sprite.Sprite):
+             index: Tile index to look up in 'image_tiles'.
+             groups: Sprite group(s) the new sprite is added to.
+             image_tiles: Tile lookup, keyed by (flipped_x, flipped_y, index).
+-            flipped_x: Use the horizontal-flip tile variant.
+-            flipped_y: Use the vertical-flip tile variant.
++            flipped_x: Use the horizontally flipped tile.
++            flipped_y: Use the vertically flipped tile.
+             **kwargs: Passed to '__init__' (e.g. 'orientation', 'position').
+ 
+         Returns:
+@@ -76,11 +90,11 @@ class Sprite(pg.sprite.Sprite):
+         surface,
+         **kwargs,
+     ):
+-        """Create a sprite from an arbitrary pygame Surface.
++        """Create a sprite from a pygame Surface.
+ 
+         Args:
+             groups: Sprite group(s) the new sprite is added to.
+-            sufrace: The surface to use as the sprite image.
++            surface: The surface to use as the sprite image.
+             **kwargs: Passed to '__init__' (e.g. 'orientation', 'position').
+ 
+         Returns:
+@@ -113,21 +127,23 @@ class Sprite(pg.sprite.Sprite):
+         frame_source=None,
+         frame_source_flipped=None,
+     ):
+-        """Initialize the sprite. See the class docstrings for attributes.
++        """Initialize the sprite. See the class docstring for the attributes.
+ 
+         Args:
+             groups: Sprite group(s) to add this sprite to.
+             image_tiles: Tile lookup used by 'set_sprite_index'.
+-            index: tile index of 'image', if it came from a tile.
+-            rect: Initial rect. Normally 'image.get_rect()'.
+-            image: Initial surface. If None, no mask/rotation is set up.
+-            orientation: Initial rotation in degrees (counter-clockwise)
+-            position: Initial center position, or None to leave the rect-as-is.
+-            flipped_x: Horizontal flip flag for tile lookups.
+-            flipped_y: Vertical flip flag for tile lookups.
+-            animation_state: states of the animation.
+-            frames: animation frames.
+-            animation_speed: Framerate of the animation.
++            index: Tile index of 'image', if it came from a tile.
++            rect: Starting rect. Normally 'image.get_rect()'.
++            image: Starting surface. If None, no mask or rotation is set up.
++            orientation: Starting rotation in degrees (counter-clockwise).
++            position: Starting center position, or None to keep the rect as it is.
++            flipped_x: Use the horizontally flipped tiles.
++            flipped_y: Use the vertically flipped tiles.
++            animation_state: The 'AnimationState' the sprite starts in.
++            frames: The frames still to show for each animation state. Set by
++                'set_animation'.
++            animation_speed: How many game frames each picture is shown for.
++                A lower number is faster.
+         """
+         super().__init__(groups)
+         self.image = image
+@@ -156,8 +172,8 @@ class Sprite(pg.sprite.Sprite):
+ 
+         Args:
+             position: (x, y) target position.
+-            center: If True, 'position' is where the sprite's center goes;
+-            otherwise it is where the top-left corner goes.
++            center: If True, 'position' is where the center of the sprite goes.
++                Otherwise it is where the top-left corner goes.
+         """
+         if center:
+             self.rect.center = position
+@@ -168,7 +184,8 @@ class Sprite(pg.sprite.Sprite):
+         """Rotate the sprite around its center.
+ 
+         Args:
+-            angle: Rotation in degrees, counter-clockwise. Wrapped to 0-359.
++            angle: Rotation in degrees, counter-clockwise. Angles above 359 start
++                over at 0.
+         """
+         if angle == self._last_angle:
+             return
+@@ -180,9 +197,9 @@ class Sprite(pg.sprite.Sprite):
+         self._last_angle = angle
+ 
+     def set_sprite_index(self, index):
+-        """Swap the sprite's image to another file, keeping position and angle.
++        """Swap the sprite's image to another tile, keeping position and angle.
+ 
+-        Uses the current 'flipped_x' / 'flipped_y' flags for the lookup.
++        Uses the current 'flipped_x' and 'flipped_y' flags to find the tile.
+ 
+         Args:
+             index: Tile index to switch to.
+@@ -195,6 +212,11 @@ class Sprite(pg.sprite.Sprite):
+         self.rotate(self.orientation)
+ 
+     def animate(self):
++        """Advance the animation. Call once per frame.
++
++        The frame changes every 'animation_speed' calls. When the animation ends the
++        sprite stops, or is removed if it was dying or exploding.
++        """
+         if self.frames is not None:
+             roll = self.frames.get(self.animation_state, None)
+             if roll is not None:
+@@ -236,6 +258,11 @@ class Sprite(pg.sprite.Sprite):
+         self.set_frame_by_index(0)
+ 
+     def set_frame_by_index(self, index):
++        """Show a frame of the current animation, mirrored if 'flipped_x' is set.
++
++        Args:
++            index: Index of the frame in the frame list.
++        """
+         if self.flipped_x and self.frame_source_flipped is not None:
+             frames = self.frame_source_flipped
+         else:
+@@ -260,6 +287,6 @@ class Layer(enum.IntEnum):
+ 
+ 
+ class Background(Sprite):
+-    """Non-interactive sprite drawn behind everything else."""
++    """A sprite drawn behind everything else, which the player cannot use."""
+ 
+     _layer = Layer.background
+diff --git a/src/scp/state.py b/src/scp/state.py
+index f09827b..5c319ef 100644
+--- a/src/scp/state.py
++++ b/src/scp/state.py
+@@ -1,7 +1,11 @@
++"""The states the game can be in."""
++
+ import enum
+ 
+ 
+ class GameState(enum.Enum):
++    """The screens and phases of the game."""
++
+     unknown = "unknown"
+     initializing = "initializing"
+     initialized = "initialized"
+@@ -15,4 +19,4 @@ class GameState(enum.Enum):
+ 
+ 
+ class StateError(Exception):
+-    pass
++    """Raised when something happens in the wrong state."""

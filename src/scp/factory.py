@@ -1,3 +1,5 @@
+"""Creates sprites and adds them to the right groups."""
+
 from dataclasses import dataclass, field
 
 import pygame as pg
@@ -12,9 +14,10 @@ class SpriteFactory:
 
     Attributes:
         layers: Group that is updated and drawn every frame.
-        bullets: Group holding only bullets, used for collision checks against
-            enemies.
+        bullets: Group with only the bullets.
+        solid_rects: Rects that stop bullets and monsters.
         bounds: Rect of the play area.
+        enemies: Group with only the enemies that bullets can hit.
     """
 
     layers: pg.sprite.LayeredUpdates
@@ -33,8 +36,8 @@ class SpriteFactory:
         """Create a bullet and add it to 'layers' and 'bullets'.
 
         Args:
-            position: (x, y) pixel position where the bullets starts.
-            angle: Direction in degrees, counter-clockwise, 0 = right.
+            position: (x, y) pixel position where the bullet starts.
+            angle: Direction in degrees. 0 is right, and it turns counter-clockwise.
 
         Returns:
             The new 'Bullet'.

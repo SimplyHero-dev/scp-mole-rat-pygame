@@ -1,3 +1,5 @@
+"""The map: walls, doors, props, lights and where the monsters spawn."""
+
 import random
 
 import pygame as pg
@@ -111,7 +113,18 @@ FLASH_MONSTER_ROOM_SPAWNS = {
 
 
 def get_flash_monster_spawns(count=10, rng=None, room_chance=0.20):
-    """Select multiple unique monster spawn positions."""
+    """Pick spawn positions for the flash monsters.
+
+    Most monsters spawn in the open areas, and a few in the rooms.
+
+    Args:
+        count: How many positions to pick.
+        rng: A 'random.Random', or None to use the default random generator.
+        room_chance: Share of the monsters that spawn in rooms, from 0 to 1.
+
+    Returns:
+        A shuffled list of (x, y) positions, with no repeats.
+    """
 
     if rng is None:
         rng = random
@@ -143,13 +156,13 @@ def get_flash_monster_spawns(count=10, rng=None, room_chance=0.20):
 
 
 def get_lurker_spawns(count, taken, start, rng=None, min_distance=600):
-    """Select spawn positions for the invisible monsters.
+    """Pick spawn positions for the invisible monsters.
 
     Args:
         count: How many positions to pick.
         taken: Positions already used by other monsters.
         start: The player's start position.
-        rng: A `random.Random`, or None for the shared one.
+        rng: A 'random.Random', or None to use the default random generator.
         min_distance: Closest a monster may be to the start, in pixels.
     """
     rng = rng or random
@@ -162,14 +175,14 @@ def get_lurker_spawns(count, taken, start, rng=None, min_distance=600):
 
 
 def weather(surface, area, rng, density=1.0, strength=14):
-    """Make whatever is already drawn in `area` look worn and dirty.
+    """Make whatever is already drawn in 'area' look worn and dirty.
 
     Args:
         surface: Surface to draw on.
-        area: Rect to weather. Nothing outside it is touched.
-        rng: A `random.Random`, so the result is repeatable.
+        area: Rect to make dirty. Nothing outside it is touched.
+        rng: A 'random.Random', so the result is always the same.
         density: How many patches. 1.0 is about one per 150 pixels.
-        strength: How visible the patches are (alpha, 0-255).
+        strength: How visible the patches are (0-255, higher is more visible).
     """
     overlay = pg.Surface(area.size, pg.SRCALPHA)
     for _ in range(int(area.width * area.height * density / 150)):
@@ -185,14 +198,41 @@ def weather(surface, area, rng, density=1.0, strength=14):
 
 
 def horizontal_wall(x, y, length):
+    """Create a wall that runs from left to right.
+
+    Args:
+        x: Left edge in pixels.
+        y: Top edge in pixels.
+        length: Length of the wall in pixels.
+
+    Returns:
+        The wall as a 'pg.Rect'.
+    """
     return pg.Rect(x, y, length, WALL_THICKNESS)
 
 
 def vertical_wall(x, y, length):
+    """Create a wall that runs from top to bottom.
+
+    Args:
+        x: Left edge in pixels.
+        y: Top edge in pixels.
+        length: Length of the wall in pixels.
+
+    Returns:
+        The wall as a 'pg.Rect'.
+    """
     return pg.Rect(x, y, WALL_THICKNESS, length)
 
 
 def create_walls():
+    """Create the rects of all the walls, including the outer walls.
+
+    The right outer wall has a gap at 'MAIN_ENTRANCE'.
+
+    Returns:
+        A list of 'pg.Rect'.
+    """
     w, h = WORLD_RECT.size
     t = WALL_THICKNESS
     return [
@@ -262,14 +302,39 @@ ROOMS = {
 
 
 def horizontal_door(x, y, length):
+    """Create the area of a door in a wall that runs from left to right.
+
+    Args:
+        x: Left edge in pixels.
+        y: Top edge in pixels.
+        length: Width of the door in pixels.
+
+    Returns:
+        The door's area as a 'pg.Rect'.
+    """
     return pg.Rect(x, y, length, DOOR_THICKNESS)
 
 
 def vertical_door(x, y, length):
+    """Create the area of a door in a wall that runs from top to bottom.
+
+    Args:
+        x: Left edge in pixels.
+        y: Top edge in pixels.
+        length: Height of the door in pixels.
+
+    Returns:
+        The door's area as a 'pg.Rect'.
+    """
     return pg.Rect(x, y, DOOR_THICKNESS, length)
 
 
 def create_doors():
+    """Create the areas of all the doors.
+
+    Returns:
+        A list of 'pg.Rect'.
+    """
     return [
         # Upper rooms
         horizontal_door(232, 1232, 168),
@@ -337,9 +402,12 @@ WHEEL_COLOUR = (30, 30, 30)
 
 
 def _draw_prop_shape(surface, kind, rect):
-    """Draw a decorative hospital prop.
+    """Draw the shape of a hospital prop, with a small shadow.
 
-    These props are purely visual and have no collision.
+    Args:
+        surface: Surface to draw on.
+        kind: The type of prop, a key of 'PROP_SIZES'.
+        rect: Where the prop goes.
     """
     # Subtle shadow
     shadow = rect.move(5, 5)
@@ -451,7 +519,15 @@ def _draw_prop_shape(surface, kind, rect):
 
 
 def draw_prop(surface, kind, x, y, rng=None):
-    """Draw a decorative prop with weathering."""
+    """Draw a prop and make it look worn and dirty.
+
+    Args:
+        surface: Surface to draw on.
+        kind: The type of prop, a key of 'PROP_SIZES'.
+        x: Left edge in pixels.
+        y: Top edge in pixels.
+        rng: A 'random.Random', or None for the same result every time.
+    """
     if rng is None:
         rng = random.Random(1)
 
@@ -488,7 +564,7 @@ PROP_SIZES = {
 
 
 def create_environment_props():
-    """Return decorative hospital props as (type, x, y)."""
+    """Return the hospital props as a list of (type, x, y) tuples."""
     return [
         # North hall
         ("desk", 100, 70),
@@ -543,17 +619,33 @@ def create_environment_props():
 
 
 def create_environment_prop_rects():
-    """Return collision rectangles for environment props."""
+    """Return the rects of the props. They block movement."""
     return [
         pg.Rect(x, y, *PROP_SIZES[kind]) for kind, x, y in create_environment_props()
     ]
 
 
 def create_bed(x, y, length=160, width=296):
+    """Create the rect of a bed.
+
+    Args:
+        x: Left edge in pixels.
+        y: Top edge in pixels.
+        length: Size along the x axis in pixels.
+        width: Size along the y axis in pixels.
+
+    Returns:
+        The bed as a 'pg.Rect'.
+    """
     return pg.Rect(x, y, length, width)
 
 
 def create_props():
+    """Create the rects of the beds.
+
+    Returns:
+        A list of 'pg.Rect'.
+    """
     return [
         create_bed(420, 650),
         create_bed(1020, 650),
@@ -570,6 +662,11 @@ DOOR_LIGHT = {
 
 
 def create_lights():
+    """Create the light sources: a green light at the main entrance and a red one at each door.
+
+    Returns:
+        A list of 'LightSource'.
+    """
     lights = [
         LightSource(
             (MAIN_ENTRANCE.left - 48, MAIN_ENTRANCE.centery),
@@ -585,6 +682,15 @@ def create_lights():
 
 
 def render_level(size, walls):
+    """Draw the whole map on one surface.
+
+    Args:
+        size: (width, height) of the map in pixels.
+        walls: Not used. The walls are taken from 'create_walls'.
+
+    Returns:
+        A 'pg.Surface' with the floor, walls, beds and props.
+    """
     surface = pg.Surface(size)
     surface.fill(BACKGROUND_COLOUR)
 

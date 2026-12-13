@@ -1,3 +1,5 @@
+"""The screens of the game: menu, intro, gameplay, pause and ending."""
+
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -31,9 +33,9 @@ def create_surface(size, flags=pg.SRCALPHA):
     """Create a blank surface.
 
     Args:
-        size: (width, height) of the surface in pixels
+        size: (width, height) of the surface in pixels.
         flags: Pygame surface flags. The default gives the surface a
-            per-pixel alpha channel so it can be drawn with transparency.
+            per-pixel alpha channel, so it can be drawn with transparency.
 
     Returns:
         A new, fully transparent 'pg.Surface'.
@@ -43,19 +45,20 @@ def create_surface(size, flags=pg.SRCALPHA):
 
 @dataclass
 class GameLoop:
-    """Base class for a screen's event handling and main loop.
+    """Base class for the event handling and main loop of a screen.
 
     Attributes:
-        game: Game object that provides the screen, the display wrapper, and the shared game state.
+        game: The 'ScpGame' that provides the screen, the display and the
+            game state.
     """
 
     game: "ScpGame"
 
     def handle_events(self):
-        """Process all pending pygame events.
+        """Process all waiting pygame events.
 
-        Handles all the shared quit and fullscreen keys, then passes every event
-        to 'handle_event' so subclasses can react to it as well.
+        Handles the keys that every screen shares (quit and fullscreen), then
+        passes each event to 'handle_event' so the screen can react to it too.
         """
         for event in pg.event.get():
             if event.type == pg.QUIT:
@@ -74,21 +77,28 @@ class GameLoop:
         self.set_state(GameState.quitting)
 
     def loop(self):
+        """Handle events until the game quits. Screens override this to draw."""
         while self.state != GameState.quitting:
             self.handle_events()
 
     def handle_event(self, event):
-        """Handle a single event. Override in subclasses.
+        """Handle a single event. Screens override this.
 
         Args:
-            event: The pygame event to handle
+            event: The pygame event to handle.
         """
 
     def set_state(self, new_state):
+        """Change the state of the game.
+
+        Args:
+            new_state: A 'GameState' value.
+        """
         self.game.set_state(new_state)
 
     @property
     def screen(self):
+        """The surface everything is drawn on."""
         return self.game.screen
 
     @property
@@ -123,6 +133,12 @@ class GameMenu(GameLoop):
             clock.tick(DESIRED_FPS)
 
     def _draw(self, title_font, item_font):
+        """Draw the title and the menu items.
+
+        Args:
+            title_font: Font for the title.
+            item_font: Font for the menu items.
+        """
         centre_x = self.screen.get_width() // 2
 
         title = title_font.render("SCP: MOLE RAT", True, SELECTED_COLOUR)
@@ -140,7 +156,7 @@ class GameMenu(GameLoop):
                 pg.draw.rect(self.screen, colour, marker)
 
     def handle_event(self, event):
-        """Move the selection or activate the highlighted item.
+        """Move the selection or use the chosen item.
 
         Args:
             event: The pygame event to handle.
@@ -171,9 +187,10 @@ class GameMenu(GameLoop):
 
 
 class GameIntro(GameLoop):
-    """One-time briefing shown when the game is first launched."""
+    """The intro, shown the first time the game starts."""
 
     def loop(self):
+        """Show the intro until the player continues."""
         clock = pg.time.Clock()
         title_font = pg.font.Font(None, 64)
         body_font = pg.font.Font(None, 36)
@@ -232,9 +249,15 @@ class GameIntro(GameLoop):
             clock.tick(DESIRED_FPS)
 
     def on_escape(self):
+        """Skip the intro and start playing."""
         self.set_state(GameState.game_playing)
 
     def handle_event(self, event):
+        """Fade out and start playing when Enter, Space or Esc is pressed.
+
+        Args:
+            event: The pygame event to handle.
+        """
         if event.type == pg.KEYDOWN and event.key in (
             pg.K_RETURN,
             pg.K_SPACE,
@@ -266,6 +289,12 @@ class GamePause(GameLoop):
             clock.tick(DESIRED_FPS)
 
     def _draw(self, title_font, item_font):
+        """Draw the pause title and the menu items.
+
+        Args:
+            title_font: Font for the title.
+            item_font: Font for the menu items.
+        """
         centre_x = self.screen.get_width() // 2
         title = title_font.render("PAUSED", True, SELECTED_COLOUR)
         self.screen.blit(title, title.get_rect(center=(centre_x, 300)))
@@ -275,9 +304,15 @@ class GamePause(GameLoop):
             self.screen.blit(text, text.get_rect(center=(centre_x, 450 + i * 70)))
 
     def on_escape(self):
+        """Resume the game."""
         self.set_state(GameState.game_playing)
 
     def handle_event(self, event):
+        """Move the selection and activate the chosen menu item.
+
+        Args:
+            event: The pygame event to handle.
+        """
         if event.type != pg.KEYDOWN:
             return
         if event.key in (pg.K_UP, pg.K_w):
@@ -318,9 +353,15 @@ class GamePlaying(GameLoop):
 
     @property
     def mouse_position(self):
+        """The mouse position on the screen."""
         return pg.mouse.get_pos()
 
     def loop(self):
+        """Run the game until the state changes.
+
+        Starts the sound first. Afterwards the sound is paused if the game was
+        paused, and stopped otherwise.
+        """
         clock = pg.time.Clock()
         font = pg.font.Font(None, 28)
         self.soundscape.start()
@@ -405,14 +446,14 @@ class GamePlaying(GameLoop):
                 return
 
     def _die(self):
-        """Throw away this run and go back to the main menu."""
+        """End the run: show the death screen, set up a new game and go to the main menu."""
         self.soundscape.stop()
         play_death_screen(self.screen, self.game.display.present, DESIRED_FPS)
         self.game.new_game()
         self.set_state(GameState.main_menu)
 
     def _draw_noise(self, font):
-        """Placeholder for sound: text that gets brighter the closer you are."""
+        """Draw text that gets brighter the closer you are to a lurker."""
         loudness = max(
             (m.loudness(self.player.hitbox.center) for m in self.lurkers),
             default=0,
@@ -423,7 +464,7 @@ class GamePlaying(GameLoop):
             self.screen.blit(text, (20, 20))
 
     def _draw_note(self):
-        """Full-screen paper overlay for a document."""
+        """Draw the open note as a sheet of paper over the game."""
         width, height = self.screen.get_size()
         overlay = pg.Surface((width, height), pg.SRCALPHA)
         overlay.fill((0, 0, 0, 180))
@@ -453,12 +494,20 @@ class GamePlaying(GameLoop):
         self.screen.blit(paper, paper.get_rect(center=(width // 2, height // 2)))
 
     def on_escape(self):
+        """Close the note that is open, or pause the game."""
         if self.note_body is not None:
             self.note_body = None
             return
         self.set_state(GameState.paused)
 
     def handle_event(self, event):
+        """Handle one event: shooting, interacting and the playtesting keys.
+
+        While a note is open, only the keys that close it do anything.
+
+        Args:
+            event: The pygame event to handle.
+        """
         if self.note_body is not None:
             if event.type == pg.KEYDOWN and event.key in (
                 pg.K_e,
@@ -484,6 +533,7 @@ class GamePlaying(GameLoop):
                 self._interact()
 
     def _interact(self):
+        """Use the nearest door, keycard or note within reach of the player."""
         pos = self.player.hitbox.center
         nearby = [d for d in self.interactables if d.distance_to(pos) <= REACH]
         if nearby:
@@ -498,6 +548,12 @@ class GamePlaying(GameLoop):
                 self.show_message(result)
 
     def show_message(self, text, frames=180):
+        """Show a short message at the bottom of the screen.
+
+        Args:
+            text: The message.
+            frames: How many frames to show it for.
+        """
         self.message = text
         self.message_timer = frames
 
@@ -541,9 +597,15 @@ class GameEnding(GameLoop):
             clock.tick(DESIRED_FPS)
 
     def on_escape(self):
+        """Go back to the main menu."""
         self.set_state(GameState.main_menu)
 
     def handle_event(self, event):
+        """Start a new game and go to the main menu when Enter, Space or Esc is pressed.
+
+        Args:
+            event: The pygame event to handle.
+        """
         if event.type == pg.KEYDOWN and event.key in (
             pg.K_RETURN,
             pg.K_SPACE,

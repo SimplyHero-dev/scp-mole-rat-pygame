@@ -1,3 +1,5 @@
+"""The game object. It sets up the window and assets, owns the screens and runs them."""
+
 from dataclasses import dataclass, field
 
 import pygame as pg
@@ -40,20 +42,24 @@ SCREENRECT = pg.Rect(0, 0, TILE_WIDTH * TILES_X, TILE_HEIGHT * TILES_Y)
 
 @dataclass
 class ScpGame:
-    """The game: shared state display, and the loop for each screen.
+    """The game. It owns the display, the shared state and the screens.
 
-    Create instances with 'ScpGame.create', which also runs 'init'. Then
-    call 'start_game' to enter the main menu.
+    Create it with 'ScpGame.create', which also runs 'init'. Then call
+    'start_game' to open the main menu.
 
     Attributes:
-        screen: The surface the game draws onto. None until 'init' runs.
+        screen: The surface the game draws on. None until 'init' runs.
         screen_rect: Size and position of the game area in pixels.
-        fullscreen: Whether the display starts in fullscreen mode.
-        state: The current 'GameState'. Loops watch this to know when to stop.
-        game_menu: Loop for the main menu. Set by 'init'.
-        game_playing: Loop for the gameplay. Set by 'init'.
-        display: Display wrapper that presents the game surface and toggles
-        fullscreen. Created by 'init'.
+        fullscreen: Whether the game starts in fullscreen.
+        state: The current 'GameState'. The screens check it to know when to stop.
+        intro_seen: Whether the intro has been shown.
+        game_menu: Screen for the main menu. Set by 'init'.
+        game_playing: Screen for the gameplay. Set by 'new_game'.
+        game_pause: Screen for the pause menu. Set by 'init'.
+        game_ending: Screen for the ending. Set by 'init'.
+        game_intro: Screen for the intro. Set by 'init'.
+        display: The 'Display' that shows the game surface in the window.
+            Set by 'init'.
     """
 
     screen: pg.Rect
@@ -69,15 +75,14 @@ class ScpGame:
 
     @classmethod
     def create(cls, fullscreen=False):
-        """Create a game and initialize pygame, the display, and assets.
+        """Create a game and start pygame, the display and the assets.
 
         Args:
-            fullscreen: Whether to start in fullscreen mode. The default
-            starts in windowed.
+            fullscreen: Whether to start in fullscreen. The default is a window.
 
         Returns:
-            A fully initialized 'ScpGame', in the 'GameState.initialized'
-            state and ready for 'start_game'.
+            A ready 'ScpGame' in the 'GameState.initialized' state. Call
+            'start_game' to run it.
         """
         game = cls(
             screen=None,
@@ -97,12 +102,24 @@ class ScpGame:
         self.state = new_state
 
     def assert_state_is(self, *expected_states: GameState):
+        """Raise an error if the game is not in one of the expected states.
+
+        Args:
+            *expected_states: The 'GameState' values that are allowed.
+
+        Raises:
+            StateError: If the current state is not one of them.
+        """
         if self.state not in expected_states:
             raise StateError(
                 f"Expected the state to be one of {expected_states} not {self.state}"
             )
 
     def init(self):
+        """Start pygame, open the window, load the assets and create the screens.
+
+        Must be called in the 'initializing' state. The game is 'initialized' after.
+        """
         self.assert_state_is(GameState.initializing)
         pg.init()
 
@@ -317,11 +334,16 @@ class ScpGame:
         )
 
     def start_game(self):
+        """Open the main menu and run the game until the player quits.
+
+        Must be called in the 'initialized' state.
+        """
         self.assert_state_is(GameState.initialized)
         self.set_state(GameState.main_menu)
         self.loop()
 
     def loop(self):
+        """Run the screen that matches the current state, until the game quits."""
         while self.state != GameState.quitting:
             if self.state == GameState.main_menu:
                 self.game_menu.loop()
@@ -336,4 +358,5 @@ class ScpGame:
         self.quit()
 
     def quit(self):
+        """Shut down pygame."""
         pg.quit()

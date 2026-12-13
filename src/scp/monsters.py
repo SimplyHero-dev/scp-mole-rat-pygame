@@ -1,3 +1,5 @@
+"""The two enemies: one that chases while the flashlight is on, and an invisible one."""
+
 import math
 
 import pygame as pg
@@ -36,6 +38,13 @@ class FlashMonster(Sprite):
     _layer = Layer.enemies
 
     def __init__(self, target, solid_rects, **kwargs):
+        """Initialize the monster.
+
+        Args:
+            target: The 'Player' the monster hunts.
+            solid_rects: Rects the monster cannot walk through.
+            **kwargs: Passed to 'Sprite.__init__'.
+        """
         super().__init__(**kwargs)
         self.target = target
         self.solid_rects = solid_rects
@@ -60,6 +69,17 @@ class FlashMonster(Sprite):
 
     @classmethod
     def create(cls, position, groups, target, solid_rects):
+        """Create a monster.
+
+        Args:
+            position: (x, y) position of the center of the monster.
+            groups: Sprite groups to add the monster to.
+            target: The 'Player' the monster hunts.
+            solid_rects: Rects the monster cannot walk through.
+
+        Returns:
+            The new 'FlashMonster'.
+        """
         return cls.create_from_surface(
             groups=groups,
             surface=FLASH_MONSTER_IDLE[0],
@@ -69,6 +89,10 @@ class FlashMonster(Sprite):
         )
 
     def update(self):
+        """Chase and attack the player, and pick the animation. Call once per frame.
+
+        The monster cannot do anything until its hit animation is over.
+        """
         if self.animation_state == AnimationState.hit:
             self.animate()  # stunned until the hit animation is over
             if self.animation_state != AnimationState.stopped:
@@ -109,6 +133,11 @@ class FlashMonster(Sprite):
         )
 
     def _set_state(self, state):
+        """Switch to a looping animation, unless it is already playing.
+
+        Args:
+            state: The 'AnimationState' to switch to.
+        """
         if state != self.animation_state:
             self.set_animation(
                 state,
@@ -117,6 +146,11 @@ class FlashMonster(Sprite):
             )
 
     def _show(self, surface):
+        """Show a surface as the monster's image, keeping its rotation.
+
+        Args:
+            surface: The surface to show, before it is rotated.
+        """
         self.surface = surface
         self._last_angle = None  # forces 'rotate' to redraw
         self.rotate(self.orientation)
@@ -155,7 +189,11 @@ class FlashMonster(Sprite):
         self.rect.center = self.hitbox.center
 
     def _attack(self):
-        """Hurt the player on contact, at most once per cooldown."""
+        """Start an attack when the monster touches the player and the flashlight is on.
+
+        It can only attack once per cooldown. The damage is dealt when the attack
+        animation ends.
+        """
         if self.cooldown > 0:
             self.cooldown -= 1
         elif (
@@ -277,6 +315,12 @@ class LurkingMonster(Sprite):
     _layer = Layer.enemies
 
     def __init__(self, target, **kwargs):
+        """Initialize the monster.
+
+        Args:
+            target: The 'Player' whose flashlight can reveal the monster.
+            **kwargs: Passed to 'Sprite.__init__'.
+        """
         super().__init__(**kwargs)
         self.target = target
         self.hitbox = pg.Rect(0, 0, 48, 48)
@@ -289,6 +333,16 @@ class LurkingMonster(Sprite):
 
     @classmethod
     def create(cls, position, groups, target):
+        """Create a monster.
+
+        Args:
+            position: (x, y) position of the center of the monster.
+            groups: Sprite groups to add the monster to.
+            target: The 'Player' whose flashlight can reveal the monster.
+
+        Returns:
+            The new 'LurkingMonster'.
+        """
         return cls.create_from_surface(
             groups=groups,
             surface=draw_lurker(),
@@ -297,6 +351,7 @@ class LurkingMonster(Sprite):
         )
 
     def update(self):
+        """Show the monster for a short time when the flashlight hits it. Call once per frame."""
         if self.target.lights(self.rect.center):
             self.reveal_timer = REVEAL_FRAMES
         elif self.reveal_timer > 0:
@@ -305,6 +360,6 @@ class LurkingMonster(Sprite):
         self.image = self.visible_image if visible else self.hidden_image
 
     def loudness(self, point):
-        """How loud the monster is at 'point', from 0 (silent) to 1."""
+        """How loud the monster is at 'point', from 0 (silent) to 1 (next to it)."""
         distance = pg.Vector2(point).distance_to(self.rect.center)
         return max(0.0, 1 - distance / NOISE_RANGE)

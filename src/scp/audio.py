@@ -1,3 +1,5 @@
+"""Ambient sound, the lurkers' noise and the jumpscare sound."""
+
 import pygame as pg
 
 from scp.asset_loader import SOUNDS
@@ -12,14 +14,28 @@ JUMPSCARE_VOLUME = 0.4
 
 
 class Soundscape:
-    """The sound.
+    """The ambient sound and the noise the lurkers make.
 
     Each lurker loops its own sound on its own channel. Every frame 'update'
-    sets that channel's volume from the distance to the player and pans it
-    toward the side the lurker is on.
+    sets the volume from the distance to the player, and moves the sound toward
+    the side the lurker is on.
+
+    Attributes:
+        player: The 'Player' who is listening.
+        lurkers: Group of 'LurkingMonster' sprites that make noise.
+        enabled: False if no sounds were loaded, for example with no audio device.
+        muted: True after 'jumpscare' or 'stop'. 'update' then does nothing.
+        started: Whether the loops have been started.
+        lurker_channels: Maps each lurker to the number of its channel.
     """
 
     def __init__(self, player, lurkers):
+        """Initialize the soundscape.
+
+        Args:
+            player: The 'Player' who is listening.
+            lurkers: Group of 'LurkingMonster' sprites that make noise.
+        """
         self.player = player
         self.lurkers = lurkers
         self.enabled = bool(SOUNDS) and pg.mixer.get_init() is not None
@@ -41,8 +57,12 @@ class Soundscape:
         ambient.play(SOUNDS["ambient"], loops=-1, fade_ms=3000)
 
     def update(self):
-        """Give the nearest audible lurkers a channel and set their volume
-        and panning. Call once per frame."""
+        """Set the sound of the lurkers that can be heard. Call once per frame.
+
+        There are fewer channels than lurkers, so only the nearest lurkers get one.
+        The volume depends on the distance, and the sound moves toward the side
+        the lurker is on.
+        """
         if not self.enabled or self.muted:
             return
         listener = pg.Vector2(self.player.hitbox.center)
@@ -73,7 +93,7 @@ class Soundscape:
             channel.set_volume(left, right)
 
     def jumpscare(self):
-        """Cut everything and play the jumpscare."""
+        """Stop all other sound and play the jumpscare sound."""
         if not self.enabled:
             return
         self.muted = True
@@ -82,11 +102,12 @@ class Soundscape:
         SOUNDS["jumpscare"].play()
 
     def pause(self):
+        """Pause all sound. 'start' carries on again."""
         if self.enabled:
             pg.mixer.pause()
 
     def stop(self):
-        """Fade everything out. The soundscape can't be restarted."""
+        """Fade out all sound. It cannot be started again."""
         if self.enabled:
             self.muted = True
             pg.mixer.fadeout(400)

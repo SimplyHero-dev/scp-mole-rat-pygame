@@ -1,7 +1,11 @@
+"""The states the game can be in."""
+
 import enum
 
 
 class GameState(enum.Enum):
+    """The screens and phases of the game."""
+
     unknown = "unknown"
     initializing = "initializing"
     initialized = "initialized"
@@ -15,4 +19,4 @@ class GameState(enum.Enum):
 
 
 class StateError(Exception):
-    pass
+    """Raised when something happens in the wrong state."""

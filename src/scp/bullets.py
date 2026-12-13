@@ -1,3 +1,5 @@
+"""The bullets the player fires."""
+
 import math
 
 import pygame as pg
@@ -8,7 +10,7 @@ STEP = 8
 
 
 class Bullet(Sprite):
-    """A bullet fired by the player that fires in a straight line until it hits something."""
+    """A bullet that flies in a straight line until it hits something."""
 
     def __init__(self, solid_rects, bounds, enemies, speed=100, **kwargs):
         """Initialize the bullet.
@@ -16,6 +18,7 @@ class Bullet(Sprite):
         Args:
             solid_rects: Rects that stop the bullet.
             bounds: Rect of the play area.
+            enemies: Group of enemies the bullet can hit.
             speed: Movement speed in pixels per frame.
             **kwargs: Passed to 'Sprite.__init__' (for example 'groups',
                 'image', 'position' and 'orientation').
@@ -29,10 +32,9 @@ class Bullet(Sprite):
         self.pos = pg.Vector2(self.rect.center)
 
     def update(self):
-        """Move forward in small steps until the frame's distance is covered.
+        """Move forward in small steps until the distance for this frame is covered.
 
-        The bullet is removed if it hits an enemy or a wall, or goes out of
-        bounds.
+        The bullet is removed if it hits an enemy or a wall, or leaves the play area.
         """
         steps = max(1, math.ceil(self.velocity.length() / STEP))
         for i in range(steps + 1):

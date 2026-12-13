@@ -1,3 +1,5 @@
+"""Full-screen effects: the jumpscare, the death screen and the fade to black."""
+
 import random
 
 import pygame as pg
@@ -24,7 +26,7 @@ def draw_jumpscare(screen, timer):
 def play_death_screen(screen, present, fps):
     """Show heartbeat shake, static and screen tears, then fade to black.
 
-    This blocks until the effect is over.
+    The game waits here until the effect is over.
 
     Args:
         screen: The surface to draw on. Its current contents are the
@@ -74,7 +76,9 @@ def play_death_screen(screen, present, fps):
 
 
 def fade_to_black(screen, present, fps, frames=30):
-    """Fade the current screen to black. Blocks until the fade is done.
+    """Fade the current screen to black.
+
+    The game waits here until the fade is done.
 
     Args:
         screen: The surface to draw on. Its current contents are faded.

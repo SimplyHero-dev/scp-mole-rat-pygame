@@ -1,3 +1,5 @@
+"""The darkness over the screen, with light cut out of it."""
+
 import math
 from dataclasses import dataclass
 
@@ -13,15 +15,17 @@ BLUR_SCALE = 4
 
 
 def make_radial(radius, strength, power=2.0):
-    """Create a round light around the player that fades out from the middle.
+    """Create a round light that fades out from the middle.
 
     Args:
         radius: Radius in pixels.
-        strength: Alpha at the center (0-255); how much darkness it removes.
-        power: Fall-off curve. Higher values concentrate light in the middle.
+        strength: Alpha at the center (0-255). It is how much darkness the
+            light removes.
+        power: How fast the light fades out. A higher value keeps the light
+            near the middle.
 
     Returns:
-        A 'pg.Surface' whose alpha is the light intensity.
+        A 'pg.Surface' whose alpha is the strength of the light.
     """
     surface = pg.Surface((radius * 2, radius * 2), pg.SRCALPHA)
     for r in range(radius, 0, -2):
@@ -31,15 +35,15 @@ def make_radial(radius, strength, power=2.0):
 
 
 def make_cone(radius, half_angle, strength):
-    """Create a flashlight cone, soft at the edges and far end.
+    """Create a flashlight beam that is soft at the edges and at the far end.
 
     Args:
-        radius: Radius in pixels.
-        half_angle: Half the width of the cone, in degrees.
+        radius: Length of the beam in pixels.
+        half_angle: Half the width of the beam, in degrees.
         strength: Alpha at the brightest point (0-255).
 
     Returns:
-        A 'pg.Surface' whose alpha is the light intensity.
+        A 'pg.Surface' whose alpha is the strength of the light.
     """
     small_r = radius // BLUR_SCALE
     small = pg.Surface((small_r * 2, small_r * 2), pg.SRCALPHA)
@@ -68,6 +72,12 @@ class Darkness:
     """Covers the screen in darkness, with soft light cut out of it."""
 
     def __init__(self, size, lights=()):
+        """Initialize the darkness.
+
+        Args:
+            size: (width, height) of the screen.
+            lights: The 'LightSource' lamps to draw.
+        """
         self.surface = pg.Surface(size, pg.SRCALPHA)
         self.glow = make_radial(GLOW_RADIUS, GLOW_STRENGTH)
         self.cone = make_cone(FLASH_RANGE, FLASH_HALF_ANGLE, FLASH_STRENGTH)
@@ -123,6 +133,19 @@ class Darkness:
 
 @dataclass
 class LightSource:
+    """A lamp in the world.
+
+    Attributes:
+        position: (x, y) world position.
+        radius: Radius of the glow in pixels.
+        colour: RGB colour of the glow.
+        strength: How strong the glow is at its center (0-255).
+        reveal: How much darkness the lamp removes (0-255), or 0 to leave the
+            area dark.
+        flicker: How much the lamp flickers, from 0 to 1.
+        sign: (width, height) of a lit sign drawn at the center, or None.
+    """
+
     position: tuple
     radius: int = 90
     colour: tuple = (255, 255, 255)

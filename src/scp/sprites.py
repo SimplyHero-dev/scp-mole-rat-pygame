@@ -1,3 +1,5 @@
+"""The base sprite and its animation states and draw layers."""
+
 import enum
 from itertools import cycle
 
@@ -7,6 +9,8 @@ from scp.asset_loader import IMAGE_SPRITES
 
 
 class AnimationState(enum.Enum):
+    """The animations a sprite can be playing."""
+
     stopped = "stopped"
     walking = "walking"
     dying = "dying"
@@ -17,22 +21,32 @@ class AnimationState(enum.Enum):
 
     @classmethod
     def state_kill_sprite(cls, state):
+        """Check whether a sprite is removed when this animation ends.
+
+        Args:
+            state: The 'AnimationState' to check.
+
+        Returns:
+            True for 'dying' and 'exploding', otherwise False.
+        """
         return state in (cls.exploding, cls.dying)
 
 
 class Sprite(pg.sprite.Sprite):
-    """A sprite with rotation, tile swapping, and collision mask support
+    """A sprite that can rotate, swap images, animate and has a collision mask.
 
-    Attribrutes:
-        image: the surface currently drawn (already rotated).
-        surface: The unrotated source surface.
-        image_tiles: lookup of pre-loaded tile surfaces, keyed by (flipped_x, flipped_y, index). May be None.
-        index: Tile index of the current image, or None if the sprite was created from a plain surface.
-        rect: Position and size of the sprite (updated after rotation).
-        mask: Collision mask generated from 'image'.
-        orientation: Desired rotation in degrees (counter-clockwise)
-        flipped_x = Whether the horizontal-flip tile variant is used.
-        flipped_y = Whether the vertical-flip tile variant is used.
+    Attributes:
+        image: The surface that is drawn (already rotated).
+        surface: The source surface before rotation.
+        image_tiles: Pre-loaded tile surfaces, keyed by (flipped_x, flipped_y,
+            index). Can be None.
+        index: Tile index of the current image, or None if the sprite was made
+            from a plain surface.
+        rect: Position and size of the sprite. It is updated after rotation.
+        mask: Collision mask made from 'image'.
+        orientation: Rotation in degrees (counter-clockwise).
+        flipped_x: Whether the horizontally flipped tile is used.
+        flipped_y: Whether the vertically flipped tile is used.
     """
 
     @classmethod
@@ -51,8 +65,8 @@ class Sprite(pg.sprite.Sprite):
             index: Tile index to look up in 'image_tiles'.
             groups: Sprite group(s) the new sprite is added to.
             image_tiles: Tile lookup, keyed by (flipped_x, flipped_y, index).
-            flipped_x: Use the horizontal-flip tile variant.
-            flipped_y: Use the vertical-flip tile variant.
+            flipped_x: Use the horizontally flipped tile.
+            flipped_y: Use the vertically flipped tile.
             **kwargs: Passed to '__init__' (e.g. 'orientation', 'position').
 
         Returns:
@@ -76,11 +90,11 @@ class Sprite(pg.sprite.Sprite):
         surface,
         **kwargs,
     ):
-        """Create a sprite from an arbitrary pygame Surface.
+        """Create a sprite from a pygame Surface.
 
         Args:
             groups: Sprite group(s) the new sprite is added to.
-            sufrace: The surface to use as the sprite image.
+            surface: The surface to use as the sprite image.
             **kwargs: Passed to '__init__' (e.g. 'orientation', 'position').
 
         Returns:
@@ -113,21 +127,23 @@ class Sprite(pg.sprite.Sprite):
         frame_source=None,
         frame_source_flipped=None,
     ):
-        """Initialize the sprite. See the class docstrings for attributes.
+        """Initialize the sprite. See the class docstring for the attributes.
 
         Args:
             groups: Sprite group(s) to add this sprite to.
             image_tiles: Tile lookup used by 'set_sprite_index'.
-            index: tile index of 'image', if it came from a tile.
-            rect: Initial rect. Normally 'image.get_rect()'.
-            image: Initial surface. If None, no mask/rotation is set up.
-            orientation: Initial rotation in degrees (counter-clockwise)
-            position: Initial center position, or None to leave the rect-as-is.
-            flipped_x: Horizontal flip flag for tile lookups.
-            flipped_y: Vertical flip flag for tile lookups.
-            animation_state: states of the animation.
-            frames: animation frames.
-            animation_speed: Framerate of the animation.
+            index: Tile index of 'image', if it came from a tile.
+            rect: Starting rect. Normally 'image.get_rect()'.
+            image: Starting surface. If None, no mask or rotation is set up.
+            orientation: Starting rotation in degrees (counter-clockwise).
+            position: Starting center position, or None to keep the rect as it is.
+            flipped_x: Use the horizontally flipped tiles.
+            flipped_y: Use the vertically flipped tiles.
+            animation_state: The 'AnimationState' the sprite starts in.
+            frames: The frames still to show for each animation state. Set by
+                'set_animation'.
+            animation_speed: How many game frames each picture is shown for.
+                A lower number is faster.
         """
         super().__init__(groups)
         self.image = image
@@ -156,8 +172,8 @@ class Sprite(pg.sprite.Sprite):
 
         Args:
             position: (x, y) target position.
-            center: If True, 'position' is where the sprite's center goes;
-            otherwise it is where the top-left corner goes.
+            center: If True, 'position' is where the center of the sprite goes.
+                Otherwise it is where the top-left corner goes.
         """
         if center:
             self.rect.center = position
@@ -168,7 +184,8 @@ class Sprite(pg.sprite.Sprite):
         """Rotate the sprite around its center.
 
         Args:
-            angle: Rotation in degrees, counter-clockwise. Wrapped to 0-359.
+            angle: Rotation in degrees, counter-clockwise. Angles above 359 start
+                over at 0.
         """
         if angle == self._last_angle:
             return
@@ -180,9 +197,9 @@ class Sprite(pg.sprite.Sprite):
         self._last_angle = angle
 
     def set_sprite_index(self, index):
-        """Swap the sprite's image to another file, keeping position and angle.
+        """Swap the sprite's image to another tile, keeping position and angle.
 
-        Uses the current 'flipped_x' / 'flipped_y' flags for the lookup.
+        Uses the current 'flipped_x' and 'flipped_y' flags to find the tile.
 
         Args:
             index: Tile index to switch to.
@@ -195,6 +212,11 @@ class Sprite(pg.sprite.Sprite):
         self.rotate(self.orientation)
 
     def animate(self):
+        """Advance the animation. Call once per frame.
+
+        The frame changes every 'animation_speed' calls. When the animation ends the
+        sprite stops, or is removed if it was dying or exploding.
+        """
         if self.frames is not None:
             roll = self.frames.get(self.animation_state, None)
             if roll is not None:
@@ -236,6 +258,11 @@ class Sprite(pg.sprite.Sprite):
         self.set_frame_by_index(0)
 
     def set_frame_by_index(self, index):
+        """Show a frame of the current animation, mirrored if 'flipped_x' is set.
+
+        Args:
+            index: Index of the frame in the frame list.
+        """
         if self.flipped_x and self.frame_source_flipped is not None:
             frames = self.frame_source_flipped
         else:
@@ -260,6 +287,6 @@ class Layer(enum.IntEnum):
 
 
 class Background(Sprite):
-    """Non-interactive sprite drawn behind everything else."""
+    """A sprite drawn behind everything else, which the player cannot use."""
 
     _layer = Layer.background

@@ -1,3 +1,5 @@
+"""The player character."""
+
 import math
 
 import pygame as pg
@@ -22,8 +24,8 @@ class Player(Sprite):
         solid_rects: Rects the player cannot walk through, such as walls.
         factory: Used to create bullets and other sprites the player spawns.
         speed: Movement speed in pixels per frame.
-        ammo: Rounds left in magazine.
-        health: Remaining health points.
+        ammo: Rounds left in the magazine.
+        health: Hits the player can take before dying.
         hitbox: Fixed-size rect used for wall collisions. 'rect' changes size
             when the sprite rotates, so it is not used for collisions.
     """
@@ -59,16 +61,23 @@ class Player(Sprite):
         )
 
     def update(self):
+        """Move, turn, check the flashlight key and animate. Call once per frame."""
         self._move()
         self._turn()
         self.flash_on = bool(pg.key.get_pressed()[pg.K_LSHIFT])
         self.animate()
 
     def _set_state(self, state):
+        """Switch to a looping animation, unless it is already playing.
+
+        Args:
+            state: The 'AnimationState' to switch to.
+        """
         if state != self.animation_state:
             self.set_animation(state, self.animations[state], loop=True)
 
     def _move(self):
+        """Move with the arrow keys or WASD, one axis at a time so the player slides along walls."""
         keys = pg.key.get_pressed()
         right = keys[pg.K_d] or keys[pg.K_RIGHT]
         left = keys[pg.K_a] or keys[pg.K_LEFT]
@@ -107,6 +116,7 @@ class Player(Sprite):
         self.rect.center = self.hitbox.center
 
     def _turn(self):
+        """Turn with J and K, and update the aim angle."""
         keys = pg.key.get_pressed()
         turn = keys[pg.K_j] - keys[pg.K_k]
         if turn:
@@ -115,6 +125,7 @@ class Player(Sprite):
         self.aim_angle = self.orientation + ART_ANGLE
 
     def shoot(self):
+        """Fire a bullet from the gun and play the shot sound, if there is ammo left."""
         if self.ammo > 0:
             self.ammo -= 1
             SOUNDS["shoot"].set_volume(SHOOT_VOLUME)
@@ -130,6 +141,7 @@ class Player(Sprite):
 
     @property
     def flash_origin(self):
+        """The world position where the flashlight beam starts, as a 'pg.Vector2'."""
         forward = pg.Vector2(1, 0).rotate(-self.aim_angle)
         right = pg.Vector2(-forward.y, forward.x)
         return (
@@ -139,7 +151,14 @@ class Player(Sprite):
         )
 
     def lights(self, point):
-        """Whether a point is inside the flash right now."""
+        """Check whether a point is lit by the flashlight right now.
+
+        Args:
+            point: (x, y) world position.
+
+        Returns:
+            True if the flashlight is on and the point is inside the beam.
+        """
         if not self.flash_on:
             return False
         origin = self.flash_origin
@@ -163,9 +182,9 @@ class Player(Sprite):
         """Get the cards from 'required' that the player does not have.
 
         Args:
-            required: Iterable of 'Cardid'.
+            required: A list or set of 'CardId'.
 
         Returns:
-            A set of missing 'CardId'. Empty if the player has them all.
+            A set of the missing 'CardId'. It is empty if the player has them all.
         """
         return set(required) - self.cards
