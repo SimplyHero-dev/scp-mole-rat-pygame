@@ -12,7 +12,7 @@ from scp.asset_loader import (
 )
 from scp.sprites import AnimationState, Layer, Sprite
 
-SPEED = 8  # pixels per frame while the flashlight is on
+SPEED = 8  # pixels per frame
 HEALTH = 6
 DAMAGE_DARK = 1  # 6 shots to kill with the flashlight off
 DAMAGE_LIT = 3  # 2 shots to kill with the flashlight on

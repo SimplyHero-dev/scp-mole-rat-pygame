@@ -33,47 +33,47 @@ FLASH_MONSTER_SPAWNS = [
     (300, 900),  # room_a
     (900, 900),  # room_b
     (1500, 950),  # room_c
-    (400, 400),  # north_hall (new)
-    (1100, 250),  # north_hall (new)
-    (1700, 500),  # near upper exit (new)
+    (400, 400),  # north_hall
+    (1100, 250),  # north_hall
+    (1700, 500),  # near upper exit
     # Central area
     (2100, 1600),  # open corridor
     (1500, 1800),  # courtyard approach
     (1500, 2500),  # courtyard
     (2500, 2400),  # eastern courtyard approach
     (2800, 1800),  # central open area
-    (1800, 1400),  # central approach (new)
-    (2200, 2000),  # courtyard edge (new)
-    (3100, 1600),  # central east (new)
-    (2700, 3000),  # south of courtyard (new)
+    (1800, 1400),  # central approach
+    (2200, 2000),  # courtyard edge
+    (3100, 1600),  # central east
+    (2700, 3000),  # south of courtyard
     # Western section
     (800, 1900),  # west entrance
     (800, 2550),  # west corridor
     (800, 3200),  # west corridor
     (300, 2700),  # west_2
-    (250, 2000),  # west_1 (new)
-    (250, 3300),  # west_3 (new)
-    (400, 3900),  # west_4 (new)
-    (900, 2800),  # west corridor (new)
+    (250, 2000),  # west_1
+    (250, 3300),  # west_3
+    (400, 3900),  # west_4
+    (900, 2800),  # west corridor
     # Lower section
     (1700, 3500),  # lower approach
     (2100, 4200),  # lower_west
     (3300, 4200),  # lower_mid
     (3800, 3500),  # lower_mid entrance
-    (1200, 4100),  # lower_west (new)
-    (2800, 4100),  # lower_mid (new)
-    (3600, 3900),  # lower approach (new)
-    (2000, 3800),  # between lower rooms (new)
+    (1200, 4100),  # lower_west
+    (2800, 4100),  # lower_mid
+    (3600, 3900),  # lower approach
+    (2000, 3800),  # between lower rooms
     # Eastern section
     (4700, 2900),  # east approach
     (5200, 3500),  # east_hall
     (5800, 4000),  # east_hall
     (6600, 4200),  # east_room
-    (4500, 3400),  # east approach (new)
-    (5000, 3100),  # east_hall (new)
-    (5500, 3800),  # east_hall (new)
-    (6400, 3900),  # east_room (new)
-    (6000, 3400),  # near east doors (new)
+    (4500, 3400),  # east approach
+    (5000, 3100),  # east_hall
+    (5500, 3800),  # east_hall
+    (6400, 3900),  # east_room
+    (6000, 3400),  # near east doors
     # Additional central open area
     (2400, 1300),
     (3000, 1300),

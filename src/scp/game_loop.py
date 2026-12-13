@@ -521,7 +521,7 @@ class GamePlaying(GameLoop):
             if event.key == pg.K_SPACE:
                 self.player.shoot()
 
-            elif event.key == pg.K_p:   # playtesting: toggle darkness overlay
+            elif event.key == pg.K_p:  # playtesting: toggle darkness overlay
                 self.darkness_enabled = not self.darkness_enabled
 
             elif event.key == pg.K_o:  # playtesting: show invisible monsters
