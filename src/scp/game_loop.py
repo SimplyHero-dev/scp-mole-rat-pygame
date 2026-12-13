@@ -561,37 +561,60 @@ class GameEnding(GameLoop):
     """Simple ending screen shown after leaving through the main entrance."""
 
     def loop(self) -> None:
-        """Show a plain ending screen until the player leaves it."""
+        """Show the debriefing text until the player leaves the screen."""
         clock = pg.time.Clock()
-        font = pg.font.Font(None, 72)
-        small = pg.font.Font(None, 36)
+        title_font = pg.font.Font(None, 64)
+        body_font = pg.font.Font(None, 36)
+        hint_font = pg.font.Font(None, 28)
+
+        lines = [
+            "MTF DEBRIEF - OPERATION MOLE RAT",
+            "",
+            "You left the site through the main entrance.",
+            "Command has marked the operation as incomplete.",
+            "",
+            "Survivors from MTF Xi-13 were not recovered.",
+            "The nature of the threat remains unconfirmed.",
+            "",
+            "Further investigation is pending clearance.",
+            "",
+            "Secure. Contain. Protect.",
+        ]
 
         while self.state == GameState.game_ending:
             self.handle_events()
             if self.state != GameState.game_ending:
                 break
 
-            self.screen.fill((0, 0, 0))
-            text = font.render("You escaped.", True, SELECTED_COLOUR)
-            hint = small.render("Press Enter or Escape", True, TEXT_COLOUR)
+            self.screen.fill((10, 12, 14))
+
+            title = title_font.render("EXTRACTION COMPLETE", True, SELECTED_COLOUR)
             self.screen.blit(
-                text,
-                text.get_rect(
-                    center=(
-                        self.screen.get_width() // 2,
-                        self.screen.get_height() // 2 - 40,
-                    )
-                ),
+                title,
+                title.get_rect(center=(self.screen.get_width() // 2, 120)),
+            )
+
+            y = 220
+            for line in lines:
+                text = body_font.render(line, True, TEXT_COLOUR)
+                self.screen.blit(
+                    text,
+                    text.get_rect(center=(self.screen.get_width() // 2, y)),
+                )
+                y += 42
+
+            hint = hint_font.render(
+                "Press Enter, Space or Escape to return to menu",
+                True,
+                (140, 140, 140),
             )
             self.screen.blit(
                 hint,
                 hint.get_rect(
-                    center=(
-                        self.screen.get_width() // 2,
-                        self.screen.get_height() // 2 + 40,
-                    )
+                    center=(self.screen.get_width() // 2, self.screen.get_height() - 80)
                 ),
             )
+
             self.game.display.present()
             clock.tick(DESIRED_FPS)
 
