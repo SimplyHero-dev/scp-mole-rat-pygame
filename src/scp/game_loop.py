@@ -196,15 +196,14 @@ class GameIntro(GameLoop):
         body_font = pg.font.Font(None, 36)
         hint_font = pg.font.Font(None, 28)
 
-        # Placeholder text – replace with your real briefing later
         lines = [
             "MTF BRIEFING - OPERATION MOLE RAT",
             "",
             "You have been deployed to investigate",
-            "anomalous activity at a remote site.",
+            "the missing unit of MTF Xi-13",
+            "and anomalous activity at a remote site",
             "",
-            "Your team has gone silent.",
-            "Locate the remaining operatives",
+            "Locate potential survivors",
             "and determine the nature of the threat.",
             "",
             "Secure. Contain. Protect.",

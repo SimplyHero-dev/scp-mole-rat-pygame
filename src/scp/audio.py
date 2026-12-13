@@ -53,7 +53,7 @@ class Soundscape:
         self.started = True
 
         ambient = pg.mixer.Channel(AMBIENT_CHANNEL)
-        SOUNDS["ambient"].set_volume(AMBIENT_VOLUME)  # after play, which resets volume
+        SOUNDS["ambient"].set_volume(AMBIENT_VOLUME)
         ambient.play(SOUNDS["ambient"], loops=-1, fade_ms=3000)
 
     def update(self) -> None:

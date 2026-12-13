@@ -179,7 +179,7 @@ class ScpGame:
         player = Player.create_from_surface(
             surface=PLAYER_WALKING[0],
             groups=[layers],
-            position=(1500, 1500),
+            position=(300, 350),
             solid_rects=solid_rects,
             factory=factory,
             animations={
