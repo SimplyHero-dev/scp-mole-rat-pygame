@@ -31,8 +31,8 @@ class Player(Sprite):
     """
 
     def __init__(
-        self, solid_rects, factory, animations, speed: int = 20, **kwargs
-    ) -> None:  # speed = 3 in final
+        self, solid_rects, factory, animations, speed: int = 4, **kwargs
+    ) -> None:  # speed = 4 in final
         """Initialize the player.
 
         Args:
