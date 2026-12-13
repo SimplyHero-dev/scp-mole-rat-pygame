@@ -415,7 +415,7 @@ class GamePlaying(GameLoop):
             for name, rect in ROOMS.items():
                 if name not in active:
                     pg.draw.rect(self.screen, (0, 0, 0), self.camera.apply(rect))
-            self._draw_noise(font)
+            # self._draw_noise(font)
             if self.message_timer > 0:
                 self.message_timer -= 1
                 text = font.render(self.message, True, (230, 230, 230))
