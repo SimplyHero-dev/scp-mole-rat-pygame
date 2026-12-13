@@ -67,7 +67,7 @@ class Keycard(Sprite):
             card_id=card_id,
         )
 
-    def distance_to(self, point):
+    def distance_to(self, point) -> float:
         """Get the distance from a point to the card.
 
         Args:

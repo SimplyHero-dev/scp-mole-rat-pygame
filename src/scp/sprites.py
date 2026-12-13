@@ -55,8 +55,8 @@ class Sprite(pg.sprite.Sprite):
         index,
         groups,
         image_tiles=IMAGE_SPRITES,
-        flipped_x=False,
-        flipped_y=False,
+        flipped_x: bool = False,
+        flipped_y: bool = False,
         **kwargs,
     ):
         """Create a sprite from a pre-loaded tile.
@@ -116,17 +116,17 @@ class Sprite(pg.sprite.Sprite):
         index=None,
         rect=None,
         image=None,
-        orientation=0,
+        orientation: float = 0,
         position=(0, 0),
-        flipped_x=False,
-        flipped_y=False,
+        flipped_x: bool = False,
+        flipped_y: bool = False,
         animation_state=AnimationState.stopped,
         frames=None,
-        animation_speed=6,
-        _animation_tick=0,
+        animation_speed: int = 6,
+        _animation_tick: int = 0,
         frame_source=None,
         frame_source_flipped=None,
-    ):
+    ) -> None:
         """Initialize the sprite. See the class docstring for the attributes.
 
         Args:
@@ -167,7 +167,7 @@ class Sprite(pg.sprite.Sprite):
         if self.rect is not None and position is not None:
             self.move(position)
 
-    def move(self, position, center: bool = True):
+    def move(self, position, center: bool = True) -> None:
         """Move the sprite.
 
         Args:
@@ -180,7 +180,7 @@ class Sprite(pg.sprite.Sprite):
         else:
             self.rect.topleft = position
 
-    def rotate(self, angle):
+    def rotate(self, angle: float) -> None:
         """Rotate the sprite around its center.
 
         Args:
@@ -196,7 +196,7 @@ class Sprite(pg.sprite.Sprite):
         self.mask = pg.mask.from_surface(self.image)
         self._last_angle = angle
 
-    def set_sprite_index(self, index):
+    def set_sprite_index(self, index: int) -> None:
         """Swap the sprite's image to another tile, keeping position and angle.
 
         Uses the current 'flipped_x' and 'flipped_y' flags to find the tile.
@@ -211,7 +211,7 @@ class Sprite(pg.sprite.Sprite):
         self.index = index
         self.rotate(self.orientation)
 
-    def animate(self):
+    def animate(self) -> None:
         """Advance the animation. Call once per frame.
 
         The frame changes every 'animation_speed' calls. When the animation ends the
@@ -235,7 +235,9 @@ class Sprite(pg.sprite.Sprite):
                         self.kill()
                     self.animation_state = AnimationState.stopped
 
-    def set_animation(self, state, source, source_flipped=None, loop=False):
+    def set_animation(
+        self, state, source, source_flipped=None, loop: bool = False
+    ) -> None:
         """Switch animation, showing frame 0 immediately.
 
         Args:
@@ -257,7 +259,7 @@ class Sprite(pg.sprite.Sprite):
         self.index = 0
         self.set_frame_by_index(0)
 
-    def set_frame_by_index(self, index):
+    def set_frame_by_index(self, index: int) -> None:
         """Show a frame of the current animation, mirrored if 'flipped_x' is set.
 
         Args:

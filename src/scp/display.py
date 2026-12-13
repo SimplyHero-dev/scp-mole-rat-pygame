@@ -16,7 +16,7 @@ class Display:
         window: The window surface.
     """
 
-    def __init__(self, size, fullscreen=False):
+    def __init__(self, size, fullscreen: bool = False) -> None:
         """Initialize the display and open the window.
 
         Args:
@@ -31,19 +31,19 @@ class Display:
 
         self._create_window()
 
-    def _create_window(self):
+    def _create_window(self) -> None:
         """Open the window, fullscreen or as a resizable 1280x720 window."""
         if self.fullscreen:
             self.window = pg.display.set_mode((0, 0), pg.FULLSCREEN)
         else:
             self.window = pg.display.set_mode((1280, 720), pg.RESIZABLE)
 
-    def toggle_fullscreen(self):
+    def toggle_fullscreen(self) -> None:
         """Switch between fullscreen and a window."""
         self.fullscreen = not self.fullscreen
         self._create_window()
 
-    def present(self):
+    def present(self) -> None:
         """Draw the game surface in the window, scaled to fit.
 
         The game surface keeps its shape when it is scaled. It is placed in the

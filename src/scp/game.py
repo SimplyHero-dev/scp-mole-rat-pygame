@@ -74,7 +74,7 @@ class ScpGame:
     game_intro: GameLoop = field(init=False, default=None)
 
     @classmethod
-    def create(cls, fullscreen=False):
+    def create(cls, fullscreen: bool = False):
         """Create a game and start pygame, the display and the assets.
 
         Args:
@@ -115,7 +115,7 @@ class ScpGame:
                 f"Expected the state to be one of {expected_states} not {self.state}"
             )
 
-    def init(self):
+    def init(self) -> None:
         """Start pygame, open the window, load the assets and create the screens.
 
         Must be called in the 'initializing' state. The game is 'initialized' after.
@@ -159,7 +159,7 @@ class ScpGame:
         self.game_intro = GameIntro(game=self)
         self.new_game()
 
-    def new_game(self):
+    def new_game(self) -> None:
         """Set up a fresh run: player, monsters, doors and keycards."""
         from scp.asset_loader import PLAYER_WALKING
 
@@ -333,7 +333,7 @@ class ScpGame:
             soundscape=Soundscape(player, lurkers),
         )
 
-    def start_game(self):
+    def start_game(self) -> None:
         """Open the main menu and run the game until the player quits.
 
         Must be called in the 'initialized' state.
@@ -342,7 +342,7 @@ class ScpGame:
         self.set_state(GameState.main_menu)
         self.loop()
 
-    def loop(self):
+    def loop(self) -> None:
         """Run the screen that matches the current state, until the game quits."""
         while self.state != GameState.quitting:
             if self.state == GameState.main_menu:
@@ -357,6 +357,6 @@ class ScpGame:
                 self.game_ending.loop()
         self.quit()
 
-    def quit(self):
+    def quit(self) -> None:
         """Shut down pygame."""
         pg.quit()

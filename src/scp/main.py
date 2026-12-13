@@ -3,7 +3,7 @@
 from scp.game import ScpGame
 
 
-def main():
+def main() -> None:
     """Create the game and run it."""
     game = ScpGame.create()
     game.start_game()

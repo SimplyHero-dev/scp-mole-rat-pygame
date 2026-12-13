@@ -12,7 +12,7 @@ TILES_Y = 33
 TILES_X = 40
 
 
-def get_grid_rect(gx, gy):
+def get_grid_rect(gx: int, gy: int):
     """Get the pixel rectangle covered by a grid cell.
 
     Args:

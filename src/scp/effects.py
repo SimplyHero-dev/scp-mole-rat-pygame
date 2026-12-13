@@ -5,7 +5,7 @@ import random
 import pygame as pg
 
 
-def draw_jumpscare(screen, timer):
+def draw_jumpscare(screen, timer: int) -> None:
     """Placeholder jumpscare: a shaking face that fills the screen.
 
     Args:
@@ -23,7 +23,7 @@ def draw_jumpscare(screen, timer):
     pg.draw.ellipse(screen, (0, 0, 0), (x - 120, y + 80, 240, 280))
 
 
-def play_death_screen(screen, present, fps):
+def play_death_screen(screen, present, fps: int) -> None:
     """Show heartbeat shake, static and screen tears, then fade to black.
 
     The game waits here until the effect is over.
@@ -75,7 +75,7 @@ def play_death_screen(screen, present, fps):
     pg.event.clear(pg.KEYDOWN)  # so earlier key presses don't hit the menu
 
 
-def fade_to_black(screen, present, fps, frames=30):
+def fade_to_black(screen, present, fps: int, frames: int = 30) -> None:
     """Fade the current screen to black.
 
     The game waits here until the fade is done.

@@ -27,12 +27,12 @@ class SpriteFactory:
     enemies: pg.sprite.Group
     _bullet_image: pg.Surface = field(init=False, repr=False)
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         # drawn once and shared, instead of creating one new surface per shot
         self._bullet_image = pg.Surface((8, 8), pg.SRCALPHA)
         pg.draw.circle(self._bullet_image, (255, 220, 80), (4, 4), 4)
 
-    def create_bullet(self, position, angle):
+    def create_bullet(self, position, angle: float):
         """Create a bullet and add it to 'layers' and 'bullets'.
 
         Args:

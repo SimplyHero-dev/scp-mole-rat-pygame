@@ -112,7 +112,7 @@ FLASH_MONSTER_ROOM_SPAWNS = {
 }
 
 
-def get_flash_monster_spawns(count=10, rng=None, room_chance=0.20):
+def get_flash_monster_spawns(count: int = 10, rng=None, room_chance: float = 0.20):
     """Pick spawn positions for the flash monsters.
 
     Most monsters spawn in the open areas, and a few in the rooms.
@@ -155,7 +155,7 @@ def get_flash_monster_spawns(count=10, rng=None, room_chance=0.20):
     return selected
 
 
-def get_lurker_spawns(count, taken, start, rng=None, min_distance=600):
+def get_lurker_spawns(count: int, taken, start, rng=None, min_distance: int = 600):
     """Pick spawn positions for the invisible monsters.
 
     Args:
@@ -174,7 +174,7 @@ def get_lurker_spawns(count, taken, start, rng=None, min_distance=600):
     return rng.sample(free, min(count, len(free)))
 
 
-def weather(surface, area, rng, density=1.0, strength=14):
+def weather(surface, area, rng, density: float = 1.0, strength: int = 14) -> None:
     """Make whatever is already drawn in 'area' look worn and dirty.
 
     Args:
@@ -197,7 +197,7 @@ def weather(surface, area, rng, density=1.0, strength=14):
     surface.blit(overlay, area.topleft)
 
 
-def horizontal_wall(x, y, length):
+def horizontal_wall(x: int, y: int, length: int):
     """Create a wall that runs from left to right.
 
     Args:
@@ -211,7 +211,7 @@ def horizontal_wall(x, y, length):
     return pg.Rect(x, y, length, WALL_THICKNESS)
 
 
-def vertical_wall(x, y, length):
+def vertical_wall(x: int, y: int, length: int):
     """Create a wall that runs from top to bottom.
 
     Args:
@@ -301,7 +301,7 @@ ROOMS = {
 }
 
 
-def horizontal_door(x, y, length):
+def horizontal_door(x: int, y: int, length: int):
     """Create the area of a door in a wall that runs from left to right.
 
     Args:
@@ -315,7 +315,7 @@ def horizontal_door(x, y, length):
     return pg.Rect(x, y, length, DOOR_THICKNESS)
 
 
-def vertical_door(x, y, length):
+def vertical_door(x: int, y: int, length: int):
     """Create the area of a door in a wall that runs from top to bottom.
 
     Args:
@@ -359,7 +359,7 @@ def create_doors():
     ]
 
 
-def draw_bed(surface, bed):
+def draw_bed(surface, bed) -> None:
     """Draw a bed with a pillow and brown ends. The head is the top edge.
 
     Args:
@@ -401,7 +401,7 @@ SCREEN_COLOUR = (35, 55, 58)
 WHEEL_COLOUR = (30, 30, 30)
 
 
-def _draw_prop_shape(surface, kind, rect):
+def _draw_prop_shape(surface, kind: str, rect) -> None:
     """Draw the shape of a hospital prop, with a small shadow.
 
     Args:
@@ -518,7 +518,7 @@ def _draw_prop_shape(surface, kind, rect):
             pg.draw.circle(surface, WHEEL_COLOUR, (px, rect.bottom - 3), 5)
 
 
-def draw_prop(surface, kind, x, y, rng=None):
+def draw_prop(surface, kind: str, x: int, y: int, rng=None) -> None:
     """Draw a prop and make it look worn and dirty.
 
     Args:
@@ -625,7 +625,7 @@ def create_environment_prop_rects():
     ]
 
 
-def create_bed(x, y, length=160, width=296):
+def create_bed(x: int, y: int, length: int = 160, width: int = 296):
     """Create the rect of a bed.
 
     Args:

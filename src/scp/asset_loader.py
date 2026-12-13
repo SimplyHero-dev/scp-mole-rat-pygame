@@ -7,7 +7,7 @@ import pygame as pg
 FLASH_MONSTER_SCALE = 2.5
 
 
-def load(module_path, name):
+def load(module_path: str, name: str):
     """Find an asset file inside the game package.
 
     Args:

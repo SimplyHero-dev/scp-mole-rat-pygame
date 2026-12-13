@@ -12,7 +12,7 @@ STEP = 8
 class Bullet(Sprite):
     """A bullet that flies in a straight line until it hits something."""
 
-    def __init__(self, solid_rects, bounds, enemies, speed=100, **kwargs):
+    def __init__(self, solid_rects, bounds, enemies, speed: int = 100, **kwargs):
         """Initialize the bullet.
 
         Args:
@@ -31,7 +31,7 @@ class Bullet(Sprite):
         self.velocity = pg.Vector2(math.cos(rad), -math.sin(rad)) * speed
         self.pos = pg.Vector2(self.rect.center)
 
-    def update(self):
+    def update(self) -> None:
         """Move forward in small steps until the distance for this frame is covered.
 
         The bullet is removed if it hits an enemy or a wall, or leaves the play area.

@@ -31,8 +31,8 @@ class Player(Sprite):
     """
 
     def __init__(
-        self, solid_rects, factory, animations, speed=20, **kwargs
-    ):  # speed = 3 in final
+        self, solid_rects, factory, animations, speed: int = 20, **kwargs
+    ) -> None:  # speed = 3 in final
         """Initialize the player.
 
         Args:
@@ -60,7 +60,7 @@ class Player(Sprite):
             AnimationState.idle, animations[AnimationState.idle], loop=True
         )
 
-    def update(self):
+    def update(self) -> None:
         """Move, turn, check the flashlight key and animate. Call once per frame."""
         self._move()
         self._turn()
@@ -76,7 +76,7 @@ class Player(Sprite):
         if state != self.animation_state:
             self.set_animation(state, self.animations[state], loop=True)
 
-    def _move(self):
+    def _move(self) -> None:
         """Move with the arrow keys or WASD, one axis at a time so the player slides along walls."""
         keys = pg.key.get_pressed()
         right = keys[pg.K_d] or keys[pg.K_RIGHT]
@@ -94,7 +94,7 @@ class Player(Sprite):
         self._move_axis(round(dx * self.speed), 0)
         self._move_axis(0, round(dy * self.speed))
 
-    def _move_axis(self, dx, dy):
+    def _move_axis(self, dx: int, dy: int) -> None:
         """Move along one axis and push the hitbox out of any wall it hits.
 
         Args:
@@ -115,7 +115,7 @@ class Player(Sprite):
                     self.hitbox.top = wall.bottom
         self.rect.center = self.hitbox.center
 
-    def _turn(self):
+    def _turn(self) -> None:
         """Turn with J and K, and update the aim angle."""
         keys = pg.key.get_pressed()
         turn = keys[pg.K_j] - keys[pg.K_k]
@@ -124,7 +124,7 @@ class Player(Sprite):
             self.rotate(self.orientation)
         self.aim_angle = self.orientation + ART_ANGLE
 
-    def shoot(self):
+    def shoot(self) -> None:
         """Fire a bullet from the gun and play the shot sound, if there is ammo left."""
         if self.ammo > 0:
             self.ammo -= 1

@@ -43,7 +43,7 @@ class Soundscape:
         self.started = False
         self.lurker_channels = {}
 
-    def start(self):
+    def start(self) -> None:
         """Start the loops, or carry on after a pause."""
         if not self.enabled or self.muted:
             return
@@ -56,7 +56,7 @@ class Soundscape:
         SOUNDS["ambient"].set_volume(AMBIENT_VOLUME)  # after play, which resets volume
         ambient.play(SOUNDS["ambient"], loops=-1, fade_ms=3000)
 
-    def update(self):
+    def update(self) -> None:
         """Set the sound of the lurkers that can be heard. Call once per frame.
 
         There are fewer channels than lurkers, so only the nearest lurkers get one.
@@ -92,7 +92,7 @@ class Soundscape:
             right = volume * (1 - max(0, -pan) * PAN_STRENGTH)
             channel.set_volume(left, right)
 
-    def jumpscare(self):
+    def jumpscare(self) -> None:
         """Stop all other sound and play the jumpscare sound."""
         if not self.enabled:
             return
@@ -101,12 +101,12 @@ class Soundscape:
         SOUNDS["jumpscare"].set_volume(JUMPSCARE_VOLUME)
         SOUNDS["jumpscare"].play()
 
-    def pause(self):
+    def pause(self) -> None:
         """Pause all sound. 'start' carries on again."""
         if self.enabled:
             pg.mixer.pause()
 
-    def stop(self):
+    def stop(self) -> None:
         """Fade out all sound. It cannot be started again."""
         if self.enabled:
             self.muted = True

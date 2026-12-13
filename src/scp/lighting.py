@@ -14,7 +14,7 @@ FLASH_STRENGTH = 255
 BLUR_SCALE = 4
 
 
-def make_radial(radius, strength, power=2.0):
+def make_radial(radius: int, strength: int, power: float = 2.0):
     """Create a round light that fades out from the middle.
 
     Args:
@@ -34,7 +34,7 @@ def make_radial(radius, strength, power=2.0):
     return surface
 
 
-def make_cone(radius, half_angle, strength):
+def make_cone(radius: int, half_angle: float, strength: int):
     """Create a flashlight beam that is soft at the edges and at the far end.
 
     Args:
@@ -88,7 +88,7 @@ class Darkness:
             reveal = make_radial(light.radius, light.reveal) if light.reveal else None
             self.lamps.append((light, glow, reveal))
 
-    def render(self, screen, player, camera):
+    def render(self, screen, player, camera) -> None:
         """Draw the darkness over the 'screen'. Call after drawing the world."""
         self.surface.fill((0, 0, 0, DARKNESS_ALPHA))
         self._cut(self.glow, camera.to_screen(player.hitbox.center))
@@ -104,7 +104,7 @@ class Darkness:
         screen.blit(self.surface, (0, 0))
         self._draw_lamps(screen, camera)
 
-    def _draw_lamps(self, screen, camera):
+    def _draw_lamps(self, screen, camera) -> None:
         """Draw the glows on top of the darkness, skipping off-screen ones."""
         view = screen.get_rect()
         now = pg.time.get_ticks()
@@ -125,7 +125,7 @@ class Darkness:
                 sign.center = rect.center
                 pg.draw.rect(screen, light.colour, sign)
 
-    def _cut(self, light, center):
+    def _cut(self, light, center) -> None:
         """Remove darkness where 'light' is bright, centered on 'center'."""
         rect = light.get_rect(center=(round(center.x), round(center.y)))
         self.surface.blit(light, rect, special_flags=pg.BLEND_RGBA_SUB)

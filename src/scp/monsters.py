@@ -88,7 +88,7 @@ class FlashMonster(Sprite):
             solid_rects=solid_rects,
         )
 
-    def update(self):
+    def update(self) -> None:
         """Chase and attack the player, and pick the animation. Call once per frame.
 
         The monster cannot do anything until its hit animation is over.
@@ -114,12 +114,14 @@ class FlashMonster(Sprite):
                 self._set_state(AnimationState.idle)
             self.animate()
 
-    def set_animation(self, state, source, source_flipped=None, loop=False):
+    def set_animation(
+        self, state, source, source_flipped=None, loop: bool = False
+    ) -> None:
         """Switch animation, playing the attack faster than the others."""
         self.animation_speed = 3 if state == AnimationState.attack else 6
         super().set_animation(state, source, source_flipped, loop)
 
-    def hit(self):
+    def hit(self) -> None:
         """Take one bullet. It does more damage while the flashlight is on."""
         self.health -= DAMAGE_LIT if self.target.flash_on else DAMAGE_DARK
         if self.health <= 0:
@@ -155,7 +157,7 @@ class FlashMonster(Sprite):
         self._last_angle = None  # forces 'rotate' to redraw
         self.rotate(self.orientation)
 
-    def _chase(self):
+    def _chase(self) -> None:
         """Take a step toward the player and turn to face them."""
         offset = pg.Vector2(self.target.hitbox.center) - self.pos
         distance = offset.length()
@@ -167,7 +169,7 @@ class FlashMonster(Sprite):
         self.orientation = round(math.degrees(math.atan2(-offset.y, offset.x)))
         self.rotate(self.orientation)
 
-    def _move_axis(self, dx, dy):
+    def _move_axis(self, dx: float, dy: float) -> None:
         """Move along one axis, stopping at walls and closed doors."""
         self.pos.x += dx
         self.pos.y += dy
@@ -188,7 +190,7 @@ class FlashMonster(Sprite):
                     self.pos.y = self.hitbox.centery
         self.rect.center = self.hitbox.center
 
-    def _attack(self):
+    def _attack(self) -> None:
         """Start an attack when the monster touches the player and the flashlight is on.
 
         It can only attack once per cooldown. The damage is dealt when the attack
@@ -350,7 +352,7 @@ class LurkingMonster(Sprite):
             target=target,
         )
 
-    def update(self):
+    def update(self) -> None:
         """Show the monster for a short time when the flashlight hits it. Call once per frame."""
         if self.target.lights(self.rect.center):
             self.reveal_timer = REVEAL_FRAMES
@@ -359,7 +361,7 @@ class LurkingMonster(Sprite):
         visible = self.reveal_timer > 0 or self.debug_visible
         self.image = self.visible_image if visible else self.hidden_image
 
-    def loudness(self, point):
+    def loudness(self, point) -> float:
         """How loud the monster is at 'point', from 0 (silent) to 1 (next to it)."""
         distance = pg.Vector2(point).distance_to(self.rect.center)
         return max(0.0, 1 - distance / NOISE_RANGE)

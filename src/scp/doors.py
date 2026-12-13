@@ -68,7 +68,7 @@ class Door(Sprite):
             open_image=opened,
         )
 
-    def distance_to(self, point):
+    def distance_to(self, point) -> float:
         """Get the distance from a point to the door.
 
         Args:
@@ -81,7 +81,7 @@ class Door(Sprite):
         dy = max(self.solid.top - point[1], 0, point[1] - self.solid.bottom)
         return math.hypot(dx, dy)
 
-    def toggle(self, blocker=None):
+    def toggle(self, blocker=None) -> bool:
         """Open the door if it is closed, and close it if it is open.
 
         Args:
@@ -125,8 +125,12 @@ class LockedDoor(Door):
     """
 
     def __init__(
-        self, required_cards, unlocked_image, locked_message="It's locked.", **kwargs
-    ):
+        self,
+        required_cards,
+        unlocked_image,
+        locked_message: str = "It's locked.",
+        **kwargs,
+    ) -> None:
         """Initialize the locked door.
 
         Args:
@@ -144,7 +148,12 @@ class LockedDoor(Door):
 
     @classmethod
     def create(
-        cls, area, groups, solid_rects, required_cards, locked_message="It's locked."
+        cls,
+        area,
+        groups,
+        solid_rects,
+        required_cards,
+        locked_message: str = "It's locked.",
     ):
         """Create a locked door with placeholder graphics.
 
@@ -176,7 +185,7 @@ class LockedDoor(Door):
             locked_message=locked_message,
         )
 
-    def unlock(self):
+    def unlock(self) -> None:
         """Unlock the door. It works like a normal door after this."""
         self.locked = False
         self.closed_image = self.unlocked_image

@@ -21,7 +21,7 @@ class Note(Sprite):
 
     _layer = Layer.items
 
-    def __init__(self, title, body, **kwargs):
+    def __init__(self, title: str, body, **kwargs) -> None:
         """Initialize the note.
 
         Args:
@@ -35,7 +35,7 @@ class Note(Sprite):
         self.read = False
 
     @classmethod
-    def create(cls, title, body, position, groups):
+    def create(cls, title: str, body, position, groups):
         """Create a note with placeholder graphics.
 
         Args:
@@ -60,7 +60,7 @@ class Note(Sprite):
             body=body,
         )
 
-    def distance_to(self, point):
+    def distance_to(self, point) -> float:
         """Get the distance from a point to the note.
 
         Args:
